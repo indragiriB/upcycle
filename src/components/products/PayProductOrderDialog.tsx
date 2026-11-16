@@ -134,7 +134,7 @@ export function PayProductOrderDialog({
           <p className="mt-2 text-xl font-extrabold text-brand-900">
             {formatCurrency(order.total)}
           </p>
-          <p className="mt-1 text-[10px] text-muted">
+          <p className="mt-1 text-[11px] leading-5 text-muted">
             Transfer nominal pas agar penjual mudah mencocokkan mutasi.
           </p>
         </div>
@@ -195,21 +195,23 @@ export function PayProductOrderDialog({
                   Rekening tujuan transfer
                 </p>
               </div>
-              <dl className="mt-3 space-y-2 text-[12px]">
-                <div className="flex items-start justify-between gap-3">
+              <dl className="mt-3 space-y-2.5 text-[12px]">
+                <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                   <dt className="text-muted">Bank</dt>
-                  <dd className="text-right font-bold text-ink">
+                  <dd className="break-words font-bold text-ink sm:text-right">
                     {payout.bank_nama}
                   </dd>
                 </div>
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                   <dt className="text-muted">Nomor rekening</dt>
-                  <dd className="flex items-center gap-1.5 text-right font-extrabold tracking-wide text-ink">
-                    {formatBankAccount(payout.nomor_rekening)}
+                  <dd className="flex min-w-0 items-center gap-1.5 font-extrabold tracking-wide text-ink sm:justify-end sm:text-right">
+                    <span className="break-all">
+                      {formatBankAccount(payout.nomor_rekening)}
+                    </span>
                     <button
                       type="button"
                       onClick={() => void handleCopy()}
-                      className="rounded-lg p-1 text-brand-700 transition-colors hover:bg-white"
+                      className="shrink-0 rounded-lg p-1 text-brand-700 transition-colors hover:bg-white"
                       aria-label="Salin nomor rekening"
                       title="Salin nomor rekening"
                     >
@@ -221,13 +223,13 @@ export function PayProductOrderDialog({
                     </button>
                   </dd>
                 </div>
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                   <dt className="text-muted">Atas nama</dt>
-                  <dd className="text-right font-semibold text-ink">
+                  <dd className="break-words font-semibold text-ink sm:text-right">
                     {payout.atas_nama}
                   </dd>
                 </div>
-                <div className="flex items-start justify-between gap-3 border-t border-brand-100 pt-2">
+                <div className="flex items-end justify-between gap-3 border-t border-brand-100 pt-2">
                   <dt className="text-muted">Nominal</dt>
                   <dd className="text-right text-sm font-extrabold text-brand-900">
                     {formatCurrency(order.total)}
@@ -257,7 +259,7 @@ export function PayProductOrderDialog({
                       ),
                     );
                 }}
-                className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-brand-700 hover:text-brand-800"
+                className="inline-flex items-center gap-1.5 py-1 text-[11px] font-semibold text-brand-700 hover:text-brand-800"
               >
                 <FileImage className="h-3.5 w-3.5" />
                 Lihat bukti transfer sebelumnya
@@ -304,14 +306,14 @@ export function PayProductOrderDialog({
                   <span className="block truncate text-[12px] font-bold text-ink">
                     {file ? file.name : 'Pilih foto bukti transfer'}
                   </span>
-                  <span className="mt-0.5 block text-[10px] text-muted">
+                  <span className="mt-0.5 block text-[11px] leading-5 text-muted">
                     JPG, PNG, atau WebP · maksimal 5 MB
                   </span>
                 </span>
               </button>
             </div>
 
-            <div className="flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-3 text-[10px] leading-4 text-amber-800">
+            <div className="flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-3 text-[11px] leading-5 text-amber-800">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               Pembayaran dicatat sebagai “Menunggu verifikasi” sampai penjual
               mencocokkan mutasi. Setelah diverifikasi, status berubah menjadi
@@ -320,10 +322,11 @@ export function PayProductOrderDialog({
           </>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-black/[0.06] pt-3">
+        <div className="sticky bottom-0 -mx-5 -mb-4 flex flex-col-reverse gap-2 border-t border-black/[0.06] bg-white/95 px-5 py-3 backdrop-blur sm:-mx-6 sm:-mb-5 sm:flex-row sm:justify-end sm:px-6">
           <Button
             type="button"
             variant="secondary"
+            className="w-full sm:w-auto"
             onClick={onClose}
             disabled={mutation.isPending}
           >
@@ -332,6 +335,7 @@ export function PayProductOrderDialog({
           {!isTunai && payout && (
             <Button
               type="submit"
+              className="w-full sm:w-auto"
               loading={mutation.isPending}
               disabled={!file}
             >

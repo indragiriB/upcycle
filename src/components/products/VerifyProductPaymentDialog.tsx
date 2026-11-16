@@ -92,7 +92,7 @@ export function VerifyProductPaymentDialog({
             {formatCurrency(order.total)}
           </p>
           {order.bukti_bayar_at && (
-            <p className="mt-1 text-[10px] text-muted">
+            <p className="mt-1 text-[11px] leading-5 text-muted">
               Bukti diunggah {formatDateTime(order.bukti_bayar_at)}.
             </p>
           )}
@@ -137,17 +137,19 @@ export function VerifyProductPaymentDialog({
             hint="Warga akan melihat alasan ini dan dapat mengunggah bukti baru."
           />
         ) : (
-          <div className="flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-3 text-[10px] leading-4 text-amber-800">
+          <div className="flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-3 text-[11px] leading-5 text-amber-800">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            Untuk penjual organisasi, kas penjualan baru dicatat saat Anda
-            menekan “Pembayaran diterima”.
+            {order.penjual_org_id
+              ? 'Untuk penjual organisasi, kas penjualan baru dicatat saat Anda menekan “Pembayaran diterima”.'
+              : 'Setelah diterima, status pesanan menjadi Dibayar. UPCYCLE tidak menahan dana pembeli.'}
           </div>
         )}
 
-        <div className="flex flex-wrap justify-end gap-2 border-t border-black/[0.06] pt-3">
+        <div className="sticky bottom-0 -mx-5 -mb-4 flex flex-col-reverse gap-2 border-t border-black/[0.06] bg-white/95 px-5 py-3 backdrop-blur sm:-mx-6 sm:-mb-5 sm:flex-row sm:flex-wrap sm:justify-end sm:px-6">
           <Button
             type="button"
             variant="secondary"
+            className="w-full sm:w-auto"
             onClick={onClose}
             disabled={mutation.isPending}
           >
@@ -158,6 +160,7 @@ export function VerifyProductPaymentDialog({
               <Button
                 type="button"
                 variant="secondary"
+                className="w-full sm:w-auto"
                 onClick={() => setRejecting(false)}
                 disabled={mutation.isPending}
               >
@@ -166,6 +169,7 @@ export function VerifyProductPaymentDialog({
               <Button
                 type="button"
                 variant="danger"
+                className="w-full sm:w-auto"
                 loading={mutation.isPending}
                 onClick={() => void handleVerify(false)}
               >
@@ -178,6 +182,7 @@ export function VerifyProductPaymentDialog({
               <Button
                 type="button"
                 variant="danger"
+                className="w-full sm:w-auto"
                 onClick={() => setRejecting(true)}
                 disabled={mutation.isPending}
               >
@@ -186,6 +191,7 @@ export function VerifyProductPaymentDialog({
               </Button>
               <Button
                 type="button"
+                className="w-full sm:w-auto"
                 loading={mutation.isPending}
                 onClick={() => void handleVerify(true)}
               >

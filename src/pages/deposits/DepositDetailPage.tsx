@@ -525,7 +525,7 @@ function PaymentProofCard({
                 onChange={(event) => setReason(event.target.value)}
                 rows={3}
                 placeholder="Contoh: nominal transfer tidak sesuai atau bukti bukan untuk setoran ini."
-                className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-[11px] leading-5 text-ink outline-none focus:border-amber-400"
+                className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-base leading-5 text-ink outline-none focus:border-amber-400 sm:text-[11px]"
               />
               <Button
                 size="sm"

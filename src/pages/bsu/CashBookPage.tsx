@@ -70,10 +70,10 @@ const CASH_COPY: Record<
   bsu: {
     pageTitle: 'Buku kas BSU',
     eyebrow: 'Buku kas BSU',
-    title: 'Kas & pengeluaran BSU',
+    title: 'Kas masuk & keluar BSU',
     description:
-      'Pantau pembayaran ke warga, biaya operasional, dan saldo kas BSU. Setiap entri bersifat append-only dan dapat dikoreksi dengan entri pembalik.',
-    info: 'Pembayaran warga otomatis tercatat saat BSU menyimpan hasil timbang. Pendapatan penjualan setoran ke BSI juga masuk ke buku kas ini. Entri tidak dapat dihapus—gunakan tombol koreksi bila ada kesalahan.',
+      'Buku kas mencatat uang masuk dan keluar organisasi BSU—bukan dompet digital dan bukan tempat menahan dana. Setiap entri bersifat append-only dan dapat dikoreksi dengan entri pembalik.',
+    info: 'Pembayaran ke warga otomatis tercatat saat BSU menyimpan hasil timbang. Penjualan setoran ke BSI masuk sebagai kas masuk; biaya operasional dicatat manual. Entri tidak dapat dihapus—gunakan tombol koreksi bila ada kesalahan.',
     emptyTitle: 'Belum ada transaksi kas',
     emptyDescription:
       'Pembayaran ke warga akan tercatat otomatis setelah penimbangan. Biaya operasional bisa kamu catat sekarang.',
@@ -87,10 +87,10 @@ const CASH_COPY: Record<
   bsi: {
     pageTitle: 'Buku kas BSI',
     eyebrow: 'Buku kas BSI',
-    title: 'Kas & pengeluaran BSI',
+    title: 'Kas masuk & keluar BSI',
     description:
-      'Pantau kas masuk dari penjualan stok ke industri, biaya operasional, dan saldo kas BSI. Setiap entri bersifat append-only dan dapat dikoreksi dengan entri pembalik.',
-    info: 'Pembayaran pesanan stok dari industri otomatis tercatat sebagai kas masuk BSI. Biaya operasional BSI dapat dicatat kapan saja. Entri tidak dapat dihapus—gunakan tombol koreksi bila ada kesalahan.',
+      'Buku kas mencatat uang masuk dan keluar organisasi BSI—bukan dompet digital dan bukan tempat menahan dana. Setiap entri bersifat append-only dan dapat dikoreksi dengan entri pembalik.',
+    info: 'Pembayaran pesanan stok dari industri otomatis tercatat sebagai kas masuk BSI. Biaya operasional BSI dicatat manual. Entri tidak dapat dihapus—gunakan tombol koreksi bila ada kesalahan.',
     emptyTitle: 'Belum ada transaksi kas',
     emptyDescription:
       'Kas masuk akan tercatat otomatis saat industri membayar pesanan stok. Biaya operasional bisa kamu catat sekarang.',
@@ -104,13 +104,13 @@ const CASH_COPY: Record<
   industri: {
     pageTitle: 'Buku kas industri',
     eyebrow: 'Buku kas industri',
-    title: 'Kas & pengeluaran industri',
+    title: 'Kas masuk & keluar industri',
     description:
-      'Pantau kas keluar untuk pembelian stok BSI, biaya operasional, dan saldo kas industri. Setiap entri bersifat append-only dan dapat dikoreksi dengan entri pembalik.',
-    info: 'Pembayaran pesanan stok ke BSI otomatis tercatat sebagai kas keluar industri. Pendapatan penjualan produk pada tahap berikutnya juga akan masuk ke buku kas ini. Entri tidak dapat dihapus—gunakan tombol koreksi bila ada kesalahan.',
+      'Buku kas mencatat uang masuk dan keluar organisasi industri—bukan dompet digital dan bukan tempat menahan dana pembeli. Hanya penjual organisasi yang memiliki buku kas; penjual warga tidak.',
+    info: 'Pembelian stok BSI tercatat sebagai kas keluar. Penjualan produk marketplace masuk otomatis: transfer setelah Anda memverifikasi bukti, tunai saat warga mengonfirmasi barang diterima. Biaya operasional dicatat manual. Entri tidak dapat dihapus—gunakan tombol koreksi bila ada kesalahan.',
     emptyTitle: 'Belum ada transaksi kas',
     emptyDescription:
-      'Kas keluar akan tercatat otomatis saat kamu membayar pesanan stok BSI. Biaya operasional bisa kamu catat sekarang.',
+      'Kas keluar akan tercatat otomatis saat kamu membayar pesanan stok BSI. Penjualan produk yang sudah diverifikasi atau dibayar tunai juga masuk ke sini. Biaya operasional bisa kamu catat sekarang.',
     emptyAction: 'Catat biaya operasional',
     orgLabel: 'industri',
     masukHint: 'Penjualan produk & pemasukan',
@@ -227,11 +227,19 @@ export function CashBookPage({
           <>
             <Link
               to={copy.secondaryLink.to}
-              className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+              className={buttonStyles({
+                variant: 'secondary',
+                size: 'sm',
+                className: 'w-full justify-center sm:w-auto',
+              })}
             >
               {copy.secondaryLink.label}
             </Link>
-            <Button size="sm" onClick={() => setExpenseOpen(true)}>
+            <Button
+              size="sm"
+              className="w-full sm:w-auto"
+              onClick={() => setExpenseOpen(true)}
+            >
               <Plus className="h-3.5 w-3.5" />
               Catat biaya
             </Button>
@@ -261,7 +269,7 @@ export function CashBookPage({
               icon={Search}
             />
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
             {DIRECTION_FILTERS.map((item) => {
               const count =
                 item.key === 'semua'
@@ -272,7 +280,7 @@ export function CashBookPage({
                   key={item.key}
                   type="button"
                   onClick={() => setFilter(item.key)}
-                  className={`rounded-full px-3 py-1.5 text-[10px] font-semibold transition-colors ${
+                  className={`shrink-0 rounded-full px-3 py-2 text-[11px] font-semibold transition-colors sm:py-1.5 sm:text-[10px] ${
                     filter === item.key
                       ? 'bg-brand-600 text-white'
                       : 'bg-[#f2f5f1] text-muted hover:bg-[#e9eee6] hover:text-ink'
@@ -292,13 +300,13 @@ export function CashBookPage({
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className="no-scrollbar -mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {categories.map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => setKategori(item)}
-              className={`rounded-full px-2.5 py-1 text-[9px] font-semibold transition-colors ${
+              className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors sm:px-2.5 sm:py-1 sm:text-[9px] ${
                 kategori === item
                   ? 'bg-ink text-white'
                   : 'bg-[#f2f5f1] text-muted hover:bg-[#e9eee6] hover:text-ink'
@@ -389,13 +397,17 @@ export function CashBookPage({
                     ? variant === 'bsu'
                       ? `/bsu/setoran/${entry.ref_id}`
                       : null
-                    : entry.ref_type === 'order' && entry.ref_id
-                      ? copy.secondaryLink.to
-                      : null;
+                    : entry.ref_type === 'product_order' && entry.ref_id
+                      ? '/industri/produk?tab=pesanan'
+                      : entry.ref_type === 'order' && entry.ref_id
+                        ? copy.secondaryLink.to
+                        : null;
                 const refLabel =
-                  entry.ref_type === 'order'
-                    ? copy.orderLinkLabel
-                    : 'Lihat setoran';
+                  entry.ref_type === 'product_order'
+                    ? 'Lihat pesanan produk'
+                    : entry.ref_type === 'order'
+                      ? copy.orderLinkLabel
+                      : 'Lihat setoran';
 
                 return (
                   <div

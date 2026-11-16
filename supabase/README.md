@@ -275,6 +275,9 @@ Catatan:
   diisi pada saat itu.
 - Kas masuk `penjualan_produk` organisasi dicatat saat transfer diverifikasi
   atau saat pesanan tunai selesai, bukan saat pembeli menekan tombol bayar.
+  Penjual warga tidak memiliki buku kas karena `ledger_entries.org_id` wajib
+  organisasi; pembayaran mereka hanya tercatat pada status/tanggal bayar
+  pesanan.
 - `payout_accounts` memakai policy owner/org/admin. Pembeli tidak dapat
   membaca tabel mentah; akses hanya lewat `get_order_payout_account` yang
   dibatasi pada pesanan transfer miliknya.

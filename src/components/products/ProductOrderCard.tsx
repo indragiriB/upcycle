@@ -53,7 +53,7 @@ function ProofLink({ path }: { path: string }) {
       type="button"
       onClick={() => void open()}
       disabled={opening}
-      className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[9px] font-semibold text-brand-700 ring-1 ring-black/[0.06] transition-colors hover:text-brand-800 disabled:opacity-60"
+      className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-brand-700 ring-1 ring-black/[0.06] transition-colors hover:text-brand-800 disabled:opacity-60"
     >
       <FileImage className="h-3 w-3" />
       {opening
@@ -76,7 +76,7 @@ function PaymentHint({
 
   if (order.status === 'menunggu_verifikasi') {
     return (
-      <div className="flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[10px] leading-4 text-amber-800">
+      <div className="flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[11px] leading-5 text-amber-800">
         <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
           {isBuyer
@@ -90,7 +90,7 @@ function PaymentHint({
   if (order.status === 'menunggu_pembayaran') {
     if (isTunai) {
       return (
-        <div className="flex items-start gap-2 rounded-2xl bg-brand-50 px-3.5 py-2.5 text-[10px] leading-4 text-brand-900">
+        <div className="flex items-start gap-2 rounded-2xl bg-brand-50 px-3.5 py-2.5 text-[11px] leading-5 text-brand-900">
           <Banknote className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             {isBuyer
@@ -102,7 +102,7 @@ function PaymentHint({
     }
 
     return (
-      <div className="space-y-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[10px] leading-4 text-amber-800">
+      <div className="space-y-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[11px] leading-5 text-amber-800">
         <p className="flex items-start gap-2">
           <Landmark className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
@@ -123,7 +123,7 @@ function PaymentHint({
 
   if (order.status === 'dikirim' && isTunai) {
     return (
-      <div className="flex items-start gap-2 rounded-2xl bg-brand-50 px-3.5 py-2.5 text-[10px] leading-4 text-brand-900">
+      <div className="flex items-start gap-2 rounded-2xl bg-brand-50 px-3.5 py-2.5 text-[11px] leading-5 text-brand-900">
         <Banknote className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
           {isBuyer
@@ -197,7 +197,7 @@ export function ProductOrderCard({
           <p className="text-[13px] font-bold text-ink sm:text-sm">
             {order.nomor}
           </p>
-          <p className="mt-0.5 text-[10px] text-muted">
+          <p className="mt-0.5 text-[11px] leading-4 text-muted">
             {isBuyer ? 'Penjual' : 'Warga'}: {counterpart} ·{' '}
             {formatDateTime(order.created_at)}
           </p>
@@ -236,7 +236,7 @@ export function ProductOrderCard({
                 {item.jumlah} × {formatCurrency(item.harga_satuan)}
               </p>
             </div>
-            <p className="text-[11px] font-extrabold text-ink">
+            <p className="shrink-0 whitespace-nowrap text-[11px] font-extrabold text-ink">
               {formatCurrency(item.subtotal)}
             </p>
           </div>
@@ -293,16 +293,16 @@ export function ProductOrderCard({
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.04] pt-3">
+      <div className="mt-3 flex flex-col gap-3 border-t border-black/[0.04] pt-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div>
-          <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-muted">
+          <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted">
             Total
           </p>
-          <p className="text-sm font-extrabold text-brand-900">
+          <p className="text-base font-extrabold text-brand-900">
             {formatCurrency(order.total)}
           </p>
           {order.metode_bayar && (
-            <p className="mt-0.5 text-[9px] text-muted">
+            <p className="mt-0.5 text-[10px] text-muted">
               {paymentMethodLabel(order.metode_bayar)}
               {order.dibayar_at
                 ? ` · ${formatDateTime(order.dibayar_at)}`
@@ -311,11 +311,12 @@ export function ProductOrderCard({
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2 sm:flex sm:flex-wrap">
           {canCancelBuyer && (
             <Button
               size="sm"
               variant="danger"
+              className="w-full sm:w-auto"
               onClick={() => onCancel?.(order)}
             >
               <XCircle className="h-3.5 w-3.5" />
@@ -323,7 +324,11 @@ export function ProductOrderCard({
             </Button>
           )}
           {canPay && (
-            <Button size="sm" onClick={() => onPay?.(order)}>
+            <Button
+              size="sm"
+              className="w-full sm:w-auto"
+              onClick={() => onPay?.(order)}
+            >
               <CreditCard className="h-3.5 w-3.5" />
               Bayar &amp; unggah bukti
             </Button>
@@ -331,6 +336,7 @@ export function ProductOrderCard({
           {canComplete && (
             <Button
               size="sm"
+              className="w-full sm:w-auto"
               loading={pending}
               onClick={() => onComplete?.(order)}
             >
@@ -345,6 +351,7 @@ export function ProductOrderCard({
           {canVerify && (
             <Button
               size="sm"
+              className="w-full sm:w-auto"
               loading={pending}
               onClick={() => onVerify?.(order)}
             >
@@ -356,6 +363,7 @@ export function ProductOrderCard({
             <Button
               size="sm"
               variant="danger"
+              className="w-full sm:w-auto"
               onClick={() => onCancel?.(order)}
             >
               <XCircle className="h-3.5 w-3.5" />
@@ -365,6 +373,7 @@ export function ProductOrderCard({
           {canShip && (
             <Button
               size="sm"
+              className="w-full sm:w-auto"
               loading={pending}
               onClick={() => onShip?.(order)}
             >

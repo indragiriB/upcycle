@@ -37,7 +37,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-invalid={Boolean(error)}
           aria-describedby={hint || error ? descriptionId : undefined}
           className={cn(
-            'min-h-[96px] w-full resize-y rounded-2xl border bg-[#f7f9f6] px-4 py-3 text-sm font-medium text-ink outline-none transition-colors placeholder:font-normal placeholder:text-muted/70 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10',
+            'min-h-[96px] w-full resize-y rounded-2xl border bg-[#f7f9f6] px-4 py-3 text-base font-medium text-ink outline-none transition-colors placeholder:font-normal placeholder:text-muted/70 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10 sm:text-sm',
             error ? 'border-red-300' : 'border-black/[0.07]',
             props.disabled && 'opacity-60',
             className,

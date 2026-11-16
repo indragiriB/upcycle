@@ -29,7 +29,7 @@ export function AppShell() {
       <OfflineQueueBanner />
       <main
         key={location.pathname}
-        className="app-container animate-fade-up pb-28 pt-1 lg:pb-10"
+        className="app-container animate-fade-up pb-[calc(7rem+env(safe-area-inset-bottom))] pt-1 lg:pb-10"
       >
         <Suspense fallback={<PageLoader />}>
           <Outlet />

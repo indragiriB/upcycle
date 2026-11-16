@@ -214,13 +214,13 @@ export function ProductCatalogPage({
               icon={Search}
             />
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
             {categories.map((item) => (
               <button
                 key={item}
                 type="button"
                 onClick={() => setKategori(item)}
-                className={`rounded-full px-3 py-1.5 text-[10px] font-semibold capitalize transition-colors ${
+                className={`shrink-0 rounded-full px-3 py-2 text-[11px] font-semibold capitalize transition-colors sm:py-1.5 sm:text-[10px] ${
                   kategori === item
                     ? 'bg-brand-600 text-white'
                     : 'bg-[#f2f5f1] text-muted hover:bg-[#e9eee6] hover:text-ink'
@@ -232,13 +232,13 @@ export function ProductCatalogPage({
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className="no-scrollbar -mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {(['semua', ...PRODUCT_CONDITIONS] as const).map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => setKondisi(item)}
-              className={`rounded-full px-3 py-1.5 text-[10px] font-semibold transition-colors ${
+              className={`shrink-0 rounded-full px-3 py-2 text-[11px] font-semibold transition-colors sm:py-1.5 sm:text-[10px] ${
                 kondisi === item
                   ? 'bg-ink text-white'
                   : 'bg-[#f2f5f1] text-muted hover:bg-[#e9eee6] hover:text-ink'

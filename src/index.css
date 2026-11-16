@@ -98,6 +98,39 @@
   }
 }
 
+/* Mobile readability ------------------------------------------------------- */
+/*
+ * Banyak label, badge, dan keterangan memakai ukuran 8–11px agar rapat di
+ * desktop. Di layar ponsel ukuran itu terlalu kecil, jadi dinaikkan sedikit
+ * tanpa mengubah tampilan tablet/desktop.
+ */
+@media (max-width: 639px) {
+  .text-\[8px\] {
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .text-\[9px\] {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .text-\[10px\] {
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+
+  .text-\[11px\] {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .text-\[12px\] {
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+}
+
 /* Auth panel --------------------------------------------------------------- */
 .auth-grid {
   background-image:

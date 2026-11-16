@@ -205,10 +205,17 @@ function ProductManagementContent({
   );
   const paidOrders = orders.filter((order) => order.status === 'dibayar');
   const completedOrders = orders.filter((order) => order.status === 'selesai');
-  const validOrders = orders.filter((order) => order.status !== 'dibatalkan');
-  const revenue = validOrders
-    .filter((order) => order.status !== 'menunggu_pembayaran')
-    .reduce((total, order) => total + order.total, 0);
+  const securedOrders = orders.filter((order) => {
+    if (order.status === 'dibayar' || order.status === 'dikirim') {
+      return order.metode_bayar !== 'tunai';
+    }
+    if (order.status === 'selesai') return true;
+    return false;
+  });
+  const revenue = securedOrders.reduce(
+    (total, order) => total + order.total,
+    0,
+  );
 
   const totalStock = products.reduce(
     (total, product) => total + product.stok,
@@ -248,10 +255,10 @@ function ProductManagementContent({
     },
     {
       key: 'pendapatan',
-      label: 'Nilai penjualan',
+      label: 'Pembayaran diterima',
       value: revenue,
       format: 'currency',
-      hint: 'Tidak termasuk batal',
+      hint: 'Transfer terverifikasi & tunai selesai',
     },
   ];
 
@@ -411,7 +418,11 @@ function ProductManagementContent({
           </p>
           <Link
             to="/profile"
-            className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+            className={buttonStyles({
+              variant: 'secondary',
+              size: 'sm',
+              className: 'w-full justify-center sm:w-auto',
+            })}
           >
             Isi rekening
           </Link>
@@ -466,14 +477,14 @@ function ProductManagementContent({
               icon={Search}
             />
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
             {isOrderTab ? (
               ORDER_FILTERS.map((item) => (
                 <button
                   key={item.key}
                   type="button"
                   onClick={() => setOrderFilter(item.key)}
-                  className={`rounded-full px-3 py-1.5 text-[10px] font-semibold transition-colors ${
+                  className={`shrink-0 rounded-full px-3 py-2 text-[11px] font-semibold transition-colors ${
                     orderFilter === item.key
                       ? 'bg-brand-600 text-white'
                       : 'bg-[#f2f5f1] text-muted hover:bg-[#e9eee6] hover:text-ink'
@@ -732,7 +743,9 @@ function ProductManagementContent({
             setNotice({
               tone: 'success',
               text: terima
-                ? `Pembayaran ${order.nomor} diterima. Status pesanan menjadi Dibayar.`
+                ? order.penjual_org_id
+                  ? `Pembayaran ${order.nomor} diterima dan kas penjualan masuk buku kas industri.`
+                  : `Pembayaran ${order.nomor} diterima. Status pesanan menjadi Dibayar.`
                 : `Bukti ${order.nomor} ditolak. Warga dapat mengunggah bukti baru.`,
             })
           }

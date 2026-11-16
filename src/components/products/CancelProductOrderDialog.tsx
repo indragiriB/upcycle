@@ -80,14 +80,17 @@ export function CancelProductOrderDialog({
           {viewer === 'warga'
             ? 'Pesanan yang belum dibayar dapat dibatalkan kapan saja. Setelah dibayar, pembatalan hanya dapat dilakukan penjual.'
             : paid
-              ? 'Pesanan sudah dibayar. Pembatalan akan mencatat kas keluar koreksi pada buku kas organisasi Anda dan stok dikembalikan.'
+              ? order.penjual_org_id
+                ? 'Pesanan sudah dibayar. Pembatalan akan mencatat kas keluar koreksi pada buku kas organisasi Anda dan stok dikembalikan.'
+                : 'Pesanan sudah dibayar. Pembatalan akan mengembalikan stok; kembalikan dana ke pembeli secara langsung karena UPCYCLE tidak menahan pembayaran.'
               : 'Pesanan yang belum dibayar akan dibatalkan dan stok dikembalikan.'}
         </p>
 
-        <div className="flex justify-end gap-2 border-t border-black/[0.06] pt-3">
+        <div className="flex flex-col-reverse gap-2 border-t border-black/[0.06] pt-3 sm:flex-row sm:justify-end">
           <Button
             type="button"
             variant="secondary"
+            className="w-full sm:w-auto"
             onClick={onClose}
             disabled={mutation.isPending}
           >
@@ -96,6 +99,7 @@ export function CancelProductOrderDialog({
           <Button
             type="button"
             variant="danger"
+            className="w-full sm:w-auto"
             loading={mutation.isPending}
             onClick={() => void handleCancel()}
           >

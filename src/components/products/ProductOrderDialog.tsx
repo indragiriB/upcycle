@@ -164,7 +164,7 @@ export function ProductOrderDialog({
             <p className="line-clamp-2 text-sm font-bold text-ink">
               {product.nama}
             </p>
-            <p className="mt-0.5 text-[10px] text-muted">
+            <p className="mt-0.5 text-[11px] leading-5 text-muted">
               {sellerName} · stok {product.stok} {product.satuan}
             </p>
             <p className="mt-1 text-sm font-extrabold text-brand-800">
@@ -243,7 +243,7 @@ export function ProductOrderDialog({
                     <CheckCircle2 className="h-3.5 w-3.5 text-brand-600" />
                   )}
                 </span>
-                <span className="mt-0.5 block text-[10px] leading-4 text-muted">
+                <span className="mt-0.5 block text-[11px] leading-5 text-muted">
                   {checkingPayout
                     ? 'Memeriksa rekening penjual…'
                     : hasPayoutAccount
@@ -270,29 +270,29 @@ export function ProductOrderDialog({
                     <CheckCircle2 className="h-3.5 w-3.5 text-brand-600" />
                   )}
                 </span>
-                <span className="mt-0.5 block text-[10px] leading-4 text-muted">
+                <span className="mt-0.5 block text-[11px] leading-5 text-muted">
                   Bayar saat barang diterima. Penjual boleh mengirim lebih dulu.
                 </span>
               </span>
             </button>
           </div>
           {!checkingPayout && !hasPayoutAccount && (
-            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[10px] leading-4 text-amber-800">
+            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800">
               Penjual belum mengisi rekening. Pilih tunai/bayar di tempat atau
               hubungi penjual lewat WhatsApp.
             </p>
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-50 px-4 py-3">
-          <div>
+        <div className="flex flex-col gap-3 rounded-2xl bg-brand-50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-900/60">
               Total pembayaran
             </p>
             <p className="text-lg font-extrabold text-brand-900">
               {formatCurrency(total)}
             </p>
-            <p className="text-[10px] text-brand-900/60">
+            <p className="text-[11px] leading-4 text-brand-900/60">
               {metode === 'transfer'
                 ? 'Transfer ke rekening penjual setelah pesanan dibuat.'
                 : 'Dibayar tunai saat barang diterima.'}
@@ -300,6 +300,7 @@ export function ProductOrderDialog({
           </div>
           <Button
             type="submit"
+            className="w-full sm:w-auto"
             loading={mutation.isPending}
             disabled={checkingPayout}
           >

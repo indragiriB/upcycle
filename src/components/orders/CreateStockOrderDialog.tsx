@@ -214,7 +214,7 @@ export function CreateStockOrderDialog({
                         }))
                       }
                       placeholder="0"
-                      className="h-10 w-full rounded-xl border border-black/[0.07] bg-white px-3 text-sm font-semibold text-ink outline-none transition-colors focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="h-10 w-full rounded-xl border border-black/[0.07] bg-white px-3 text-base font-semibold text-ink outline-none transition-colors focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
                     />
                   </div>
                 </div>

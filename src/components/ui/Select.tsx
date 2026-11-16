@@ -67,7 +67,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           aria-invalid={Boolean(error)}
           aria-describedby={hint || error ? descriptionId : undefined}
           className={cn(
-            'h-full min-w-0 flex-1 appearance-none bg-transparent text-sm font-medium text-ink outline-none',
+            'h-full min-w-0 flex-1 appearance-none bg-transparent text-base font-medium text-ink outline-none sm:text-sm',
             className,
           )}
           {...props}

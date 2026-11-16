@@ -218,13 +218,13 @@ export function WargaOrdersPage() {
               icon={Search}
             />
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
             {FILTERS.map((item) => (
               <button
                 key={item.key}
                 type="button"
                 onClick={() => setFilter(item.key)}
-                className={`rounded-full px-3 py-1.5 text-[10px] font-semibold transition-colors ${
+                className={`shrink-0 rounded-full px-3 py-2 text-[11px] font-semibold transition-colors ${
                   filter === item.key
                     ? 'bg-brand-600 text-white'
                     : 'bg-[#f2f5f1] text-muted hover:bg-[#e9eee6] hover:text-ink'

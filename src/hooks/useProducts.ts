@@ -450,7 +450,10 @@ export function useCompleteProductOrder() {
 
       return data as unknown as ProductOrderRecord;
     },
-    onSuccess: () => invalidateProductData(queryClient),
+    onSuccess: () => {
+      invalidateProductData(queryClient);
+      void queryClient.invalidateQueries({ queryKey: ['cash'] });
+    },
   });
 }
 

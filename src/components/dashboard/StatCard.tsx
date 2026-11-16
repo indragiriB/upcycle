@@ -50,7 +50,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'group relative overflow-hidden rounded-[22px] border border-black/[0.04] bg-white p-4 shadow-card transition-shadow hover:shadow-float md:p-[18px]',
+        'group relative overflow-hidden rounded-[20px] border border-black/[0.04] bg-white p-3.5 shadow-card transition-shadow hover:shadow-float sm:rounded-[22px] sm:p-4 md:p-[18px]',
         className,
       )}
     >
@@ -58,23 +58,23 @@ export function StatCard({
         <p className="text-[11px] font-semibold leading-4 text-muted md:text-xs">
           {stat.label}
         </p>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 transition-colors group-hover:bg-brand-100">
-          <Icon className="h-4 w-4" strokeWidth={2.1} />
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 transition-colors group-hover:bg-brand-100 sm:h-8 sm:w-8 sm:rounded-xl">
+          <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2.1} />
         </span>
       </div>
       <p
-        className="mt-2.5 truncate text-[23px] font-extrabold leading-none tracking-tight text-ink md:text-[26px]"
+        className="mt-2 break-words text-[20px] font-extrabold leading-tight tracking-tight text-ink sm:mt-2.5 sm:text-[23px] md:text-[26px]"
         title={value}
       >
         {value}
       </p>
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:mt-2.5">
         {stat.badge && (
           <Badge tone="green" dot className="px-2 py-0.5 text-[9px]">
             {stat.badge}
           </Badge>
         )}
-        <p className="line-clamp-1 text-[10px] leading-4 text-muted">
+        <p className="line-clamp-2 text-[10px] leading-4 text-muted sm:line-clamp-1">
           {stat.hint}
         </p>
       </div>

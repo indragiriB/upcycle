@@ -551,7 +551,7 @@ export function ProfilePage() {
                   onChange={(event) => setBankNama(event.target.value)}
                   icon={Landmark}
                   placeholder="Contoh: BCA, BRI, Mandiri"
-                  autoComplete="organization"
+                  autoComplete="off"
                   required
                 />
 
@@ -562,6 +562,7 @@ export function ProfilePage() {
                   icon={Landmark}
                   placeholder="Contoh: 1234567890"
                   inputMode="numeric"
+                  autoComplete="off"
                   hint="Hanya angka, 6–30 digit. Spasi dan tanda baca dihapus otomatis."
                   required
                 />
@@ -596,13 +597,14 @@ export function ProfilePage() {
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[10px] text-muted">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                  <p className="text-[11px] leading-4 text-muted">
                     Diperlukan agar pembeli dapat memilih transfer bank.
                   </p>
                   <Button
                     type="submit"
                     size="sm"
+                    className="w-full sm:w-auto"
                     loading={savePayout.isPending}
                     disabled={payoutQuery.isLoading}
                   >

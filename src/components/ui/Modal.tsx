@@ -60,7 +60,7 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'flex max-h-[92svh] w-full flex-col overflow-hidden rounded-t-[28px] border border-white/40 bg-white shadow-float sm:rounded-[28px]',
+          'flex max-h-[92svh] w-full flex-col overflow-hidden rounded-t-[28px] border border-white/40 bg-white pb-[env(safe-area-inset-bottom)] shadow-float sm:rounded-[28px] sm:pb-0',
           widthClass,
         )}
       >

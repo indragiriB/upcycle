@@ -640,6 +640,10 @@ supabase/
   menekan **Terima & bayar tunai**. UPCYCLE tidak menahan dana dan tidak
   memproses pengembalian uang; pembatalan setelah dibayar diselesaikan
   penjual dan pembeli di luar aplikasi, lalu dicatat sebagai koreksi kas.
+- Buku kas hanya dimiliki organisasi. Untuk penjual industri, penjualan
+  produk masuk ke **Buku kas industri** saat transfer diverifikasi atau
+  saat pembayaran tunai dikonfirmasi. Penjual warga tidak memiliki buku kas;
+  pembayaran tetap tercatat pada status dan tanggal bayar pesanan.
 
 ### Notifikasi WhatsApp (opsional)
 
