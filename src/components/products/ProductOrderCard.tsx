@@ -1,9 +1,15 @@
+import { useState } from 'react';
 import {
+  Banknote,
   CheckCircle2,
+  Clock3,
   CreditCard,
+  FileImage,
+  Landmark,
   MapPin,
   MessageCircle,
   Package,
+  ShieldCheck,
   Truck,
   XCircle,
 } from 'lucide-react';
@@ -16,6 +22,7 @@ import {
   statusTone,
 } from '@/lib/status';
 import { paymentMethodLabel } from '@/lib/deposits';
+import { getOrderPaymentProofSignedUrl } from '@/lib/order-payment';
 import { PRODUCT_CONDITION_LABELS } from '@/lib/products';
 import {
   formatCurrency,
@@ -24,6 +31,112 @@ import {
 } from '@/lib/utils';
 import type { ProductOrderRecord } from '@/types/database';
 
+function ProofLink({ path }: { path: string }) {
+  const [opening, setOpening] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const open = async () => {
+    setOpening(true);
+    setFailed(false);
+    try {
+      const url = await getOrderPaymentProofSignedUrl(path);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      setFailed(true);
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={() => void open()}
+      disabled={opening}
+      className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[9px] font-semibold text-brand-700 ring-1 ring-black/[0.06] transition-colors hover:text-brand-800 disabled:opacity-60"
+    >
+      <FileImage className="h-3 w-3" />
+      {opening
+        ? 'Membuka…'
+        : failed
+          ? 'Bukti tidak bisa dibuka'
+          : 'Lihat bukti transfer'}
+    </button>
+  );
+}
+
+function PaymentHint({
+  order,
+  isBuyer,
+}: {
+  order: ProductOrderRecord;
+  isBuyer: boolean;
+}) {
+  const isTunai = order.metode_bayar === 'tunai';
+
+  if (order.status === 'menunggu_verifikasi') {
+    return (
+      <div className="flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[10px] leading-4 text-amber-800">
+        <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <span>
+          {isBuyer
+            ? 'Bukti transfer sudah dikirim. Penjual sedang mencocokkan mutasi.'
+            : 'Bukti transfer sudah diunggah warga. Verifikasi melalui tombol di bawah.'}
+        </span>
+      </div>
+    );
+  }
+
+  if (order.status === 'menunggu_pembayaran') {
+    if (isTunai) {
+      return (
+        <div className="flex items-start gap-2 rounded-2xl bg-brand-50 px-3.5 py-2.5 text-[10px] leading-4 text-brand-900">
+          <Banknote className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            {isBuyer
+              ? 'Bayar tunai saat barang diterima. Penjual boleh mengirim lebih dulu.'
+              : 'Warga memilih bayar tunai. Anda boleh mengirim sekarang; pembayaran dicatat saat warga mengonfirmasi terima.'}
+          </span>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[10px] leading-4 text-amber-800">
+        <p className="flex items-start gap-2">
+          <Landmark className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            {isBuyer
+              ? 'Transfer ke rekening penjual, lalu unggah bukti. Status berubah setelah penjual memverifikasi.'
+              : 'Menunggu warga mentransfer dan mengunggah bukti pembayaran.'}
+          </span>
+        </p>
+        {order.pembayaran_ditolak_at && order.alasan_bayar_ditolak && (
+          <p className="rounded-xl bg-white/70 px-2.5 py-1.5">
+            <span className="font-bold">Bukti sebelumnya ditolak:</span>{' '}
+            {order.alasan_bayar_ditolak}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  if (order.status === 'dikirim' && isTunai) {
+    return (
+      <div className="flex items-start gap-2 rounded-2xl bg-brand-50 px-3.5 py-2.5 text-[10px] leading-4 text-brand-900">
+        <Banknote className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <span>
+          {isBuyer
+            ? 'Barang sedang dikirim. Siapkan pembayaran tunai, lalu konfirmasi setelah diterima.'
+            : 'Barang sedang dikirim. Pembayaran tunai dicatat saat warga mengonfirmasi penerimaan.'}
+        </span>
+      </div>
+    );
+  }
+
+  return null;
+}
+
 export function ProductOrderCard({
   order,
   viewer,
@@ -31,6 +144,7 @@ export function ProductOrderCard({
   onCancel,
   onShip,
   onComplete,
+  onVerify,
   pending = false,
 }: {
   order: ProductOrderRecord;
@@ -39,19 +153,28 @@ export function ProductOrderCard({
   onCancel?: (order: ProductOrderRecord) => void;
   onShip?: (order: ProductOrderRecord) => void;
   onComplete?: (order: ProductOrderRecord) => void;
+  onVerify?: (order: ProductOrderRecord) => void;
   pending?: boolean;
 }) {
   const items = order.product_order_items ?? [];
   const isBuyer = viewer === 'warga';
+  const isTunai = order.metode_bayar === 'tunai';
   const counterpart = isBuyer
     ? order.penjual_org?.nama ?? order.penjual?.nama ?? 'Penjual'
     : order.pembeli?.nama ?? 'Warga';
 
-  const canPay = isBuyer && order.status === 'menunggu_pembayaran';
+  const canPay =
+    isBuyer &&
+    order.status === 'menunggu_pembayaran' &&
+    order.metode_bayar === 'transfer';
   const canCancelBuyer =
     isBuyer && order.status === 'menunggu_pembayaran';
   const canComplete = isBuyer && order.status === 'dikirim';
-  const canShip = !isBuyer && order.status === 'dibayar';
+  const canVerify = !isBuyer && order.status === 'menunggu_verifikasi';
+  const canShip =
+    !isBuyer &&
+    (order.status === 'dibayar' ||
+      (order.status === 'menunggu_pembayaran' && isTunai));
   const canCancelSeller =
     !isBuyer &&
     (order.status === 'menunggu_pembayaran' || order.status === 'dibayar');
@@ -163,6 +286,13 @@ export function ProductOrderCard({
         )}
       </div>
 
+      <div className="mt-3 space-y-2">
+        <PaymentHint order={order} isBuyer={isBuyer} />
+        {order.bukti_bayar_url && (
+          <ProofLink path={order.bukti_bayar_url} />
+        )}
+      </div>
+
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.04] pt-3">
         <div>
           <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-muted">
@@ -195,7 +325,7 @@ export function ProductOrderCard({
           {canPay && (
             <Button size="sm" onClick={() => onPay?.(order)}>
               <CreditCard className="h-3.5 w-3.5" />
-              Bayar
+              Bayar &amp; unggah bukti
             </Button>
           )}
           {canComplete && (
@@ -204,8 +334,22 @@ export function ProductOrderCard({
               loading={pending}
               onClick={() => onComplete?.(order)}
             >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Pesanan diterima
+              {isTunai ? (
+                <Banknote className="h-3.5 w-3.5" />
+              ) : (
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              )}
+              {isTunai ? 'Terima & bayar tunai' : 'Pesanan diterima'}
+            </Button>
+          )}
+          {canVerify && (
+            <Button
+              size="sm"
+              loading={pending}
+              onClick={() => onVerify?.(order)}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Verifikasi pembayaran
             </Button>
           )}
           {canCancelSeller && (

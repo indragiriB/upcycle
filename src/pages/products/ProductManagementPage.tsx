@@ -4,6 +4,7 @@ import {
   AlertCircle,
   CheckCircle2,
   ClipboardList,
+  Landmark,
   Package,
   PackageSearch,
   Plus,
@@ -16,6 +17,7 @@ import {
 import { useAuth } from '@/auth/AuthProvider';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import {
+  usePayoutAccount,
   useProductOrders,
   useSellerProducts,
   useShipProductOrder,
@@ -37,6 +39,7 @@ import { StatCard, StatCardSkeleton } from '@/components/dashboard/StatCard';
 import { ProductFormDialog } from '@/components/products/ProductFormDialog';
 import { ProductOrderCard } from '@/components/products/ProductOrderCard';
 import { CancelProductOrderDialog } from '@/components/products/CancelProductOrderDialog';
+import { VerifyProductPaymentDialog } from '@/components/products/VerifyProductPaymentDialog';
 import { PRODUCT_CONDITION_LABELS } from '@/lib/products';
 import type {
   DashboardStat,
@@ -51,6 +54,7 @@ type OrderFilter = 'semua' | ProductOrderStatus;
 const ORDER_FILTERS: Array<{ key: OrderFilter; label: string }> = [
   { key: 'semua', label: 'Semua' },
   { key: 'menunggu_pembayaran', label: 'Belum dibayar' },
+  { key: 'menunggu_verifikasi', label: 'Verifikasi bayar' },
   { key: 'dibayar', label: 'Perlu dikirim' },
   { key: 'dikirim', label: 'Dikirim' },
   { key: 'selesai', label: 'Selesai' },
@@ -70,6 +74,9 @@ export function ProductManagementPage() {
     null,
   );
   const [cancelOrder, setCancelOrder] = useState<ProductOrderRecord | null>(
+    null,
+  );
+  const [verifyOrder, setVerifyOrder] = useState<ProductOrderRecord | null>(
     null,
   );
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -101,6 +108,8 @@ export function ProductManagementPage() {
       setEditingProduct={setEditingProduct}
       cancelOrder={cancelOrder}
       setCancelOrder={setCancelOrder}
+      verifyOrder={verifyOrder}
+      setVerifyOrder={setVerifyOrder}
       pendingId={pendingId}
       setPendingId={setPendingId}
       pendingProductId={pendingProductId}
@@ -125,6 +134,8 @@ function ProductManagementContent({
   setEditingProduct,
   cancelOrder,
   setCancelOrder,
+  verifyOrder,
+  setVerifyOrder,
   pendingId,
   setPendingId,
   pendingProductId,
@@ -145,6 +156,8 @@ function ProductManagementContent({
   setEditingProduct: (product: ProductRecord | null) => void;
   cancelOrder: ProductOrderRecord | null;
   setCancelOrder: (order: ProductOrderRecord | null) => void;
+  verifyOrder: ProductOrderRecord | null;
+  setVerifyOrder: (order: ProductOrderRecord | null) => void;
   pendingId: string | null;
   setPendingId: (id: string | null) => void;
   pendingProductId: string | null;
@@ -167,6 +180,10 @@ function ProductManagementContent({
   });
   const updateMutation = useUpdateProduct();
   const shipMutation = useShipProductOrder();
+  const payoutQuery = usePayoutAccount(
+    profile.role === 'warga' || profile.role === 'industri',
+  );
+  const needsPayout = payoutQuery.isSuccess && !payoutQuery.data;
 
   const products = productsQuery.data ?? [];
   const orders = ordersQuery.data ?? [];
@@ -179,7 +196,12 @@ function ProductManagementContent({
 
   const incomingOrders = orders.filter(
     (order) =>
-      order.status === 'menunggu_pembayaran' || order.status === 'dibayar',
+      order.status === 'menunggu_pembayaran' ||
+      order.status === 'menunggu_verifikasi' ||
+      order.status === 'dibayar',
+  );
+  const verificationOrders = orders.filter(
+    (order) => order.status === 'menunggu_verifikasi',
   );
   const paidOrders = orders.filter((order) => order.status === 'dibayar');
   const completedOrders = orders.filter((order) => order.status === 'selesai');
@@ -218,7 +240,10 @@ function ProductManagementContent({
       label: 'Pesanan masuk',
       value: incomingOrders.length,
       format: 'number',
-      hint: 'Belum dibayar / perlu dikirim',
+      hint:
+        verificationOrders.length > 0
+          ? `${verificationOrders.length} bukti menunggu verifikasi`
+          : 'Belum dibayar / perlu dikirim',
       badge: incomingOrders.length > 0 ? 'Perlu aksi' : undefined,
     },
     {
@@ -297,7 +322,10 @@ function ProductManagementContent({
       await shipMutation.mutateAsync(order.id);
       setNotice({
         tone: 'success',
-        text: `Pesanan ${order.nomor} ditandai dikirim. Warga akan menerima notifikasi.`,
+        text:
+          order.metode_bayar === 'tunai'
+            ? `Pesanan ${order.nomor} dikirim. Pembayaran tunai dicatat saat warga mengonfirmasi terima.`
+            : `Pesanan ${order.nomor} ditandai dikirim. Warga akan menerima notifikasi.`,
       });
     } catch (failure) {
       setNotice({
@@ -368,6 +396,28 @@ function ProductManagementContent({
         </div>
       )}
 
+      {needsPayout && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3.5 text-[11px] leading-5 text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-start gap-2.5">
+            <Landmark className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              <span className="font-bold">
+                Lengkapi rekening penerimaan.
+              </span>{' '}
+              Tanpa rekening, pembeli hanya bisa memilih tunai/bayar di tempat.
+              Rekening hanya ditampilkan kepada pembeli pada pesanan transfer
+              Anda.
+            </span>
+          </p>
+          <Link
+            to="/profile"
+            className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+          >
+            Isi rekening
+          </Link>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {productsQuery.isLoading || ordersQuery.isLoading
           ? [0, 1, 2, 3].map((item) => <StatCardSkeleton key={item} />)
@@ -434,9 +484,11 @@ function ProductManagementContent({
               ))
             ) : (
               <p className="text-[10px] leading-5 text-muted">
-                {paidOrders.length > 0
-                  ? `${paidOrders.length} pesanan sudah dibayar menunggu dikirim.`
-                  : `${completedOrders.length} pesanan selesai.`}
+                {verificationOrders.length > 0
+                  ? `${verificationOrders.length} bukti transfer menunggu verifikasi.`
+                  : paidOrders.length > 0
+                    ? `${paidOrders.length} pesanan sudah dibayar menunggu dikirim.`
+                    : `${completedOrders.length} pesanan selesai.`}
               </p>
             )}
           </div>
@@ -523,6 +575,7 @@ function ProductManagementContent({
                   pending={pendingId === order.id}
                   onCancel={setCancelOrder}
                   onShip={(item) => void handleShip(item)}
+                  onVerify={setVerifyOrder}
                 />
               ))}
             </div>
@@ -667,6 +720,22 @@ function ProductManagementContent({
           onClose={() => setCancelOrder(null)}
           order={cancelOrder}
           viewer="penjual"
+        />
+      )}
+
+      {verifyOrder && (
+        <VerifyProductPaymentDialog
+          open
+          onClose={() => setVerifyOrder(null)}
+          order={verifyOrder}
+          onVerified={(order, terima) =>
+            setNotice({
+              tone: 'success',
+              text: terima
+                ? `Pembayaran ${order.nomor} diterima. Status pesanan menjadi Dibayar.`
+                : `Bukti ${order.nomor} ditolak. Warga dapat mengunggah bukti baru.`,
+            })
+          }
         />
       )}
     </div>

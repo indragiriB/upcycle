@@ -127,20 +127,40 @@ sampah & verifikasi organisasi)**.
     katalog. Warga tetap dapat berjualan di halaman produk miliknya.
   - Pembuatan pesanan mengunci dan mengurangi stok saat itu juga. Satu pesanan
     hanya boleh berisi produk dari satu penjual. Tidak ada skema kredit atau
-    cicilan; pembayaran hanya tunai atau transfer.
-  - Status pesanan: `menunggu_pembayaran` → `dibayar` → `dikirim` → `selesai`,
-    dengan pembatalan sebelum pengiriman.
-  - Warga dapat membayar (tunai/transfer), membatalkan pesanan yang belum
-    dibayar, dan mengonfirmasi penerimaan barang.
+    cicilan; pembayaran memakai **transfer bank** atau **tunai/COD**.
+  - Metode bayar dipilih saat checkout. Transfer hanya aktif jika penjual sudah
+    menyimpan rekening penerimaan. Pembeli melihat rekening itu pada pesanannya
+    sendiri, mentransfer, lalu mengunggah bukti.
+  - Status pesanan transfer: `menunggu_pembayaran` → `menunggu_verifikasi` →
+    `dibayar` → `dikirim` → `selesai`. Penjual mencocokkan mutasi lalu menerima
+    atau menolak bukti; penolakan mengembalikan status ke `menunggu_pembayaran`
+    dengan alasan yang terlihat oleh pembeli.
+  - Pesanan tunai tetap `menunggu_pembayaran` sampai barang diterima. Penjual
+    boleh mengirim lebih dulu, lalu warga menekan **Terima & bayar tunai** agar
+    pesanan selesai dan pembayaran tercatat.
+  - Rekening disimpan pada `payout_accounts`: rekening pribadi untuk penjual
+    warga, rekening organisasi untuk penjual industri. Rekening hanya dapat
+    dibaca pemilik, staf organisasi, admin, dan pembeli pesanan transfer terkait
+    melalui RPC.
+  - UPCYCLE tidak menahan dana (tanpa escrow). Aplikasi hanya mencatat metode,
+    bukti, dan verifikasi penjual.
+  - Warga dapat membatalkan pesanan yang belum dibayar, dan mengonfirmasi
+    penerimaan barang setelah dikirim.
 - **Kas otomatis & notifikasi**
-  - Penjual industri menerima kas masuk `penjualan_produk` saat pembayaran.
-    Pembatalan pesanan yang sudah dibayar menulis kas keluar `koreksi`.
+  - Penjual industri menerima kas masuk `penjualan_produk` saat bukti transfer
+    diverifikasi, atau saat warga mengonfirmasi pembayaran tunai pada pesanan
+    yang selesai. Pembatalan pesanan yang sudah dibayar menulis kas keluar
+    `koreksi`.
   - Warga penjual tidak memiliki buku kas organisasi; transaksi tetap tercatat
     pada pesanan.
-  - Notifikasi pesanan baru, pembayaran, pengiriman, pembatalan, dan
-    penyelesaian mengarah ke halaman produk/pesanan yang sesuai.
-- Seluruh mutasi memakai RPC `create_product_order`, `pay_product_order`,
+  - Notifikasi pesanan baru, bukti transfer masuk, pembayaran diverifikasi atau
+    ditolak, pengiriman, pembatalan, dan penyelesaian mengarah ke halaman
+    produk/pesanan yang sesuai.
+- Seluruh mutasi memakai RPC `create_product_order`,
+  `submit_product_payment_proof`, `verify_product_payment`,
   `ship_product_order`, `complete_product_order`, dan `cancel_product_order`.
+  Rekening memakai `save_payout_account`, `get_my_payout_account`,
+  `seller_payout_available`, dan `get_order_payout_account`.
 
 ## Yang sudah tersedia di Tahap 6
 
@@ -219,12 +239,18 @@ Buka SQL Editor Supabase lalu jalankan file berikut **sesuai urutan nama**:
 16. `supabase/migrations/20261109000500_rpc_industri.sql`
 17. `supabase/migrations/20261109000600_rename_pengepul_to_industri.sql`
 18. `supabase/migrations/20261114000100_whatsapp_payment_proof.sql`
-19. `supabase/seed.sql` (khusus database baru)
+19. `supabase/migrations/20261114000200_marketplace_payment_status.sql`
+20. `supabase/migrations/20261114000300_marketplace_payment_flow.sql`
+21. `supabase/seed.sql` (khusus database baru)
 
-> Migrasi `20261114000100_whatsapp_payment_proof.sql` **wajib** diterapkan
-> sebelum memakai bukti pembayaran dan antrean WhatsApp. Tanpa migrasi itu,
-> unggah bukti akan gagal dengan pesan yang memandu. Notifikasi dalam aplikasi
-> tetap berjalan seperti biasa.
+> Tiga migrasi `20261114...` **wajib** diterapkan sebelum memakai bukti
+> pembayaran, antrean WhatsApp, dan alur pembayaran marketplace yang baru.
+> Jalankan `20261114000200_marketplace_payment_status.sql` **lebih dulu**,
+> baru `20261114000300_marketplace_payment_flow.sql`: PostgreSQL tidak
+> mengizinkan nilai enum baru dipakai pada transaksi yang sama saat nilai itu
+> ditambahkan. Tanpa migrasi ini, unggah bukti dan rekening penerimaan akan
+> gagal dengan pesan yang memandu. Notifikasi dalam aplikasi tetap berjalan
+> seperti biasa.
 
 Detail database, akun demo, dan keputusan RLS ada di
 [`supabase/README.md`](supabase/README.md).
@@ -518,24 +544,33 @@ supabase/
 3. Login sebagai `industri@upcycle.id`, buka **Produk**, lalu tambah produk
    organisasi. Produk industri harus tampil dengan nama organisasi.
 4. Login sebagai `warga1@upcycle.id`, buka **Marketplace**, cari produk, lalu
-   **Beli**. Isi jumlah, nomor WhatsApp, dan alamat. Pastikan stok langsung
-   berkurang dan pesanan berstatus **Menunggu pembayaran**.
+   **Beli**. Pilih metode bayar (transfer atau tunai), isi jumlah, nomor
+   WhatsApp, dan alamat. Pastikan stok langsung berkurang dan pesanan berstatus
+   **Menunggu pembayaran**.
 5. Coba beli melebihi stok, membeli produk sendiri, atau mencampur produk dari
    dua penjual dalam satu pesanan → RPC harus menolak dengan pesan jelas.
-6. Dari **Pesanan saya**, bayar pesanan dengan transfer/tunai. Penjual menerima
-   notifikasi. Bila penjual adalah industri, kas masuk `penjualan_produk`
-   muncul di **Buku kas** organisasinya.
-7. Batalkan satu pesanan yang belum dibayar dari sisi warga. Pastikan stok
-   kembali ke katalog.
-8. Sebagai penjual, buka tab **Pesanan masuk**, tandai pesanan yang sudah
-   dibayar sebagai **Kirim pesanan**. Sebagai warga, klik **Pesanan diterima**
-   → status menjadi **Selesai**.
-9. Sebagai penjual industri, batalkan satu pesanan yang sudah dibayar sebelum
-   dikirim. Pastikan stok kembali dan kas keluar `koreksi` tercatat.
-10. Buka `/warga/produk` atau `/admin/jenis-sampah` sebagai pengguna non-warga
+6. Sebagai penjual, isi **Profil → Rekening penerimaan**. Lalu dari **Pesanan
+   saya**, buat pesanan transfer: rekening penjual harus muncul hanya pada
+   pesanan itu. Unggah bukti → status menjadi **Menunggu verifikasi**, bukan
+   langsung Dibayar.
+7. Sebagai penjual, buka tab **Verifikasi bayar**, lihat bukti, lalu terima →
+   status menjadi **Dibayar**. Coba juga tolak dengan alasan → pesanan kembali
+   **Menunggu pembayaran** dan warga melihat alasannya. Bila penjual industri,
+   kas masuk `penjualan_produk` baru muncul setelah verifikasi diterima.
+8. Uji pesanan tunai: penjual harus bisa **Kirim pesanan** tanpa prabayar.
+   Sebagai warga, klik **Terima & bayar tunai** → status **Selesai** dan
+   pembayaran baru tercatat.
+9. Batalkan satu pesanan yang belum dibayar dari sisi warga. Pastikan stok
+   kembali ke katalog. Pesanan yang sedang **Menunggu verifikasi** harus ditolak
+   pembatalannya sampai bukti diselesaikan penjual.
+10. Sebagai penjual, buka tab **Pesanan masuk**, pastikan aksi kirim hanya aktif
+    untuk pesanan transfer yang sudah dibayar atau pesanan tunai.
+11. Sebagai penjual industri, batalkan satu pesanan yang sudah dibayar sebelum
+    dikirim. Pastikan stok kembali dan kas keluar `koreksi` tercatat.
+12. Buka `/warga/produk` atau `/admin/jenis-sampah` sebagai pengguna non-warga
     yang tidak berhak → harus dialihkan ke dashboard. `/marketplace` harus tetap
     bisa dibuka semua peran, tetapi tombol beli hanya muncul untuk warga.
-11. Jalankan `npm run typecheck` dan `npm run build` → keduanya harus lulus.
+13. Jalankan `npm run typecheck` dan `npm run build` → keduanya harus lulus.
 
 ## Uji Tahap 6
 
@@ -591,6 +626,21 @@ supabase/
   **Pembayaran diterima** atau **Ada masalah** beserta alasannya.
 - Status konfirmasi tampil pada kartu bukti pembayaran di halaman detail.
 
+### Pembayaran marketplace tanpa escrow
+
+- Penjual menyimpan rekening di **Profil → Rekening penerimaan**. Warga
+  memakai rekening pribadi; industri memakai rekening organisasi yang dipakai
+  bersama stafnya.
+- Pembeli memilih **Transfer bank** atau **Tunai / bayar di tempat** saat
+  checkout. Transfer hanya dapat dipilih jika penjual sudah punya rekening.
+- Transfer: pembeli melihat rekening pada pesanannya, mentransfer, lalu
+  mengunggah bukti ke bucket privat `order-payment-proofs`. Penjual
+  memverifikasi atau menolak dengan alasan sebelum status menjadi **Dibayar**.
+- Tunai: penjual boleh mengirim lebih dulu; pembayaran dicatat saat warga
+  menekan **Terima & bayar tunai**. UPCYCLE tidak menahan dana dan tidak
+  memproses pengembalian uang; pembatalan setelah dibayar diselesaikan
+  penjual dan pembeli di luar aplikasi, lalu dicatat sebagai koreksi kas.
+
 ### Notifikasi WhatsApp (opsional)
 
 - Setiap setoran baru dan perubahan statusnya otomatis masuk ke tabel
@@ -642,9 +692,24 @@ supabase/
   `20261106001000_order_rpcs.sql` sudah diterapkan. Publikasi juga gagal bila
   harga jual BSI untuk salah satu jenis sampah belum aktif.
 - **Pesanan produk gagal dibuat** — pastikan migrasi
-  `20261106001100_product_rpcs.sql` dan `20261109000500_rpc_industri.sql` sudah
-  diterapkan. Hanya akun **warga** yang dapat membuat pesanan, stok harus cukup,
-  dan produk tidak boleh milik sendiri.
+  `20261106001100_product_rpcs.sql`, `20261109000500_rpc_industri.sql`, dan
+  `20261114000300_marketplace_payment_flow.sql` sudah diterapkan. Hanya akun
+  **warga** yang dapat membuat pesanan, stok harus cukup, produk tidak boleh
+  milik sendiri, dan metode bayar wajib dipilih.
+- **Rekening penerimaan gagal dimuat/disimpan** — jalankan
+  `20261114000300_marketplace_payment_flow.sql`; tabel `payout_accounts` dan RPC
+  `save_payout_account` dibuat oleh migrasi tersebut.
+- **Pilihan transfer bank nonaktif** — penjual belum menyimpan rekening
+  penerimaan. Minta penjual membuka **Profil → Rekening penerimaan**, atau pilih
+  tunai/COD.
+- **Bukti transfer pesanan gagal diunggah** — terapkan
+  `20261114000300_marketplace_payment_flow.sql`; bucket privat
+  `order-payment-proofs` dan RPC `submit_product_payment_proof` dibuat oleh
+  migrasi tersebut.
+- **Pembayaran gagal ditandai diterima** — pastikan migrasi enum
+  `20261114000200_marketplace_payment_status.sql` dijalankan **sebelum**
+  `20261114000300_marketplace_payment_flow.sql`. RPC lama `pay_product_order`
+  sudah dihapus dan tidak boleh dipakai lagi.
 - **Foto produk gagal diunggah** — jalankan
   `20261106000900_storage.sql`; bucket publik `product-images` harus ada dan
   penulisan hanya di folder `{user_id}/`.

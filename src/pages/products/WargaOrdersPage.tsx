@@ -38,6 +38,7 @@ type OrderFilter = 'semua' | ProductOrderStatus;
 const FILTERS: Array<{ key: OrderFilter; label: string }> = [
   { key: 'semua', label: 'Semua' },
   { key: 'menunggu_pembayaran', label: 'Perlu dibayar' },
+  { key: 'menunggu_verifikasi', label: 'Menunggu verifikasi' },
   { key: 'dibayar', label: 'Dibayar' },
   { key: 'dikirim', label: 'Dikirim' },
   { key: 'selesai', label: 'Selesai' },
@@ -71,10 +72,17 @@ export function WargaOrdersPage() {
 
   const stats: DashboardStat[] = useMemo(() => {
     const active = orders.filter((order) =>
-      ['menunggu_pembayaran', 'dibayar', 'dikirim'].includes(order.status),
+      ['menunggu_pembayaran', 'menunggu_verifikasi', 'dibayar', 'dikirim'].includes(
+        order.status,
+      ),
     );
     const unpaid = orders.filter(
-      (order) => order.status === 'menunggu_pembayaran',
+      (order) =>
+        order.status === 'menunggu_pembayaran' &&
+        order.metode_bayar === 'transfer',
+    );
+    const verifying = orders.filter(
+      (order) => order.status === 'menunggu_verifikasi',
     );
     const completed = orders.filter((order) => order.status === 'selesai');
     const valid = orders.filter((order) => order.status !== 'dibatalkan');
@@ -92,7 +100,10 @@ export function WargaOrdersPage() {
         label: 'Perlu dibayar',
         value: unpaid.length,
         format: 'number',
-        hint: 'Menunggu pembayaran',
+        hint:
+          verifying.length > 0
+            ? `${verifying.length} menunggu verifikasi`
+            : 'Transfer ke penjual',
       },
       {
         key: 'belanja',
@@ -134,7 +145,10 @@ export function WargaOrdersPage() {
       await completeMutation.mutateAsync(order.id);
       setNotice({
         tone: 'success',
-        text: `Pesanan ${order.nomor} selesai. Terima kasih sudah berbelanja!`,
+        text:
+          order.metode_bayar === 'tunai'
+            ? `Pesanan ${order.nomor} selesai. Pembayaran tunai tercatat.`
+            : `Pesanan ${order.nomor} selesai. Terima kasih sudah berbelanja!`,
       });
     } catch (failure) {
       setNotice({
@@ -317,6 +331,12 @@ export function WargaOrdersPage() {
           open
           onClose={() => setPayOrder(null)}
           order={payOrder}
+          onSubmitted={(order) =>
+            setNotice({
+              tone: 'success',
+              text: `Bukti transfer ${order.nomor} terkirim. Menunggu verifikasi penjual.`,
+            })
+          }
         />
       )}
 

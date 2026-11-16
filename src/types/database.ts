@@ -358,6 +358,7 @@ export type ProductStatus = 'aktif' | 'nonaktif';
 export type ProductCondition = 'bekas' | 'upcycle';
 export type ProductOrderStatus =
   | 'menunggu_pembayaran'
+  | 'menunggu_verifikasi'
   | 'dibayar'
   | 'dikirim'
   | 'selesai'
@@ -426,12 +427,29 @@ export interface ProductOrderRecord {
   catatan: string | null;
   dibayar_at: string | null;
   selesai_at: string | null;
+  bukti_bayar_url: string | null;
+  bukti_bayar_at: string | null;
+  pembayaran_diverifikasi_at: string | null;
+  pembayaran_ditolak_at: string | null;
+  alasan_bayar_ditolak: string | null;
   created_at: string;
   updated_at: string;
   pembeli?: { nama: string } | null;
   penjual?: { nama: string; role: AppRole } | null;
   penjual_org?: ProductOrderParty | null;
   product_order_items?: ProductOrderItemRecord[];
+}
+
+export interface PayoutAccount {
+  id: string;
+  user_id: string | null;
+  org_id: string | null;
+  bank_nama: string;
+  nomor_rekening: string;
+  atas_nama: string;
+  aktif: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export type StatFormat = 'number' | 'currency' | 'weight';

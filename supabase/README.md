@@ -26,10 +26,17 @@ Jalankan **berurutan** di SQL Editor Supabase (atau lewat Supabase CLI):
 | 16 | `migrations/20261109000500_rpc_industri.sql` | RPC pesanan/stok/produk versi peran warga & industri |
 | 17 | `migrations/20261109000600_rename_pengepul_to_industri.sql` | rename kolom/enum/fungsi/RPC internal `pengepul` → `industri` |
 | 18 | `migrations/20261114000100_whatsapp_payment_proof.sql` | kolom bukti pembayaran, RPC konfirmasi, tabel & trigger `whatsapp_outbox`, bucket `payment-proofs` |
-| 19 | `seed.sql` | data contoh dan akun demo |
+| 19 | `migrations/20261114000200_marketplace_payment_status.sql` | nilai enum `menunggu_verifikasi` pada status pesanan produk |
+| 20 | `migrations/20261114000300_marketplace_payment_flow.sql` | tabel `payout_accounts`, RPC rekening/verifikasi, bukti transfer pesanan, alur tunai/COD, bucket `order-payment-proofs` |
+| 21 | `seed.sql` | data contoh dan akun demo |
 
 > `seed.sql` hanya untuk database baru/kosong. Menjalankannya ulang dapat
 > menabrak constraint unik akun/auth.
+>
+> Migrasi 19 harus dijalankan **sebelum** migrasi 20. PostgreSQL tidak
+> mengizinkan nilai enum baru dipakai pada transaksi yang sama saat nilai itu
+> ditambahkan; kedua file dipisah agar aman dijalankan satu per satu di SQL
+> Editor.
 
 ## Akun demo
 
@@ -195,11 +202,13 @@ sudah ada ditambah RPC baru:
 | Aksi UI | Mekanisme | Batasan utama |
 | --- | --- | --- |
 | Warga/industri menambah produk | insert/update langsung `products` | role `warga`/`industri`; trigger memvalidasi org penjual; `kondisi` wajib `bekas`/`upcycle`; foto di `product-images` |
-| Warga membuat pesanan | RPC `create_product_order` | role `warga`; satu penjual per pesanan; stok cukup; bukan produk sendiri; penjual warga atau industri terverifikasi |
-| Warga membayar | RPC `pay_product_order` | pemilik pesanan; status `menunggu_pembayaran`; tunai/transfer; kas masuk `penjualan_produk` bila penjual punya organisasi |
-| Penjual mengirim | RPC `ship_product_order` | pemilik/org penjual; status `dibayar` |
-| Warga menyelesaikan | RPC `complete_product_order` | pemilik pesanan; status `dikirim` |
-| Membatalkan pesanan | RPC `cancel_product_order` | warga sebelum bayar; penjual sebelum kirim; stok dikembalikan; kas `koreksi` bila sudah dibayar dan penjual punya organisasi |
+| Warga membuat pesanan | RPC `create_product_order(jsonb, text, text, text, payment_method)` | role `warga`; satu penjual per pesanan; stok cukup; bukan produk sendiri; penjual warga atau industri terverifikasi; metode bayar wajib; transfer hanya bila penjual punya rekening |
+| Penjual menyimpan rekening | RPC `save_payout_account(text, text, text)` | role `warga`/`industri`; nomor 6–30 digit; akun pribadi atau organisasi aktif |
+| Warga mengunggah bukti transfer | RPC `submit_product_payment_proof(uuid, text)` | pemilik pesanan; metode `transfer`; status `menunggu_pembayaran`; path unggahan di `order-payment-proofs` |
+| Penjual memverifikasi | RPC `verify_product_payment(uuid, boolean, text)` | penjual/org penjual; status `menunggu_verifikasi`; penolakan wajib alasan; kas organisasi dicatat saat diterima |
+| Penjual mengirim | RPC `ship_product_order(uuid)` | pemilik/org penjual; status `dibayar`, atau `menunggu_pembayaran` khusus tunai |
+| Warga menyelesaikan | RPC `complete_product_order(uuid)` | pemilik pesanan; status `dikirim`; pembayaran tunai dicatat di sini |
+| Membatalkan pesanan | RPC `cancel_product_order(uuid)` | warga sebelum bayar; penjual sebelum kirim; ditolak saat `menunggu_verifikasi`; stok dikembalikan; kas `koreksi` bila sudah dibayar dan penjual punya organisasi |
 
 Catatan perilaku:
 
@@ -233,6 +242,44 @@ Catatan perilaku:
 - Jenis sampah tidak dihapus dari UI; admin menonaktifkannya agar riwayat
   setoran, harga, dan stok lama tetap valid.
 - Tidak ada service-role key di frontend; seluruh aksi admin tetap melalui RLS.
+
+## Alur pembayaran marketplace (migrasi 19–20)
+
+Migrasi `20261114000200_marketplace_payment_status.sql` hanya menambahkan nilai
+enum `menunggu_verifikasi`. Migrasi
+`20261114000300_marketplace_payment_flow.sql` menambahkan seluruh alur bayar:
+
+| Objek | Fungsi |
+| --- | --- |
+| `payout_accounts` | rekening penerimaan penjual; `user_id` untuk warga, `org_id` untuk industri |
+| `save_payout_account(text, text, text)` | simpan/perbarui rekening milik sendiri atau organisasi |
+| `get_my_payout_account()` | rekening aktif milik pengguna/organisasi yang login |
+| `seller_payout_available(uuid, uuid)` | cek cepat saat checkout apakah transfer bisa dipilih |
+| `get_order_payout_account(uuid)` | rekening penjual untuk satu pesanan; hanya pembeli pesanan transfer aktif, penjual, staf org, atau admin |
+| `submit_product_payment_proof(uuid, text)` | pembeli mengirim path bukti transfer; status → `menunggu_verifikasi` |
+| `verify_product_payment(uuid, boolean, text)` | penjual menerima/menolak bukti; kas organisasi dicatat saat diterima |
+| `product_orders.bukti_bayar_url`, `bukti_bayar_at` | path dan waktu bukti transfer diunggah |
+| `product_orders.pembayaran_diverifikasi_at`, `pembayaran_ditolak_at`, `alasan_bayar_ditolak` | jejak verifikasi/penolakan pembeli |
+| bucket `order-payment-proofs` | privat, path `{order_id}/{berkas}` |
+
+Catatan:
+
+- `create_product_order` sekarang mewajibkan `p_metode`; overload lama 4
+  argumen dihapus agar tidak ambigu. RPC lama `pay_product_order` juga dihapus
+  supaya klien lama tidak bisa menandai pesanan dibayar tanpa bukti/verifikasi.
+- Transfer: `menunggu_pembayaran` → `menunggu_verifikasi` → `dibayar` →
+  `dikirim` → `selesai`. Penolakan mengembalikan pesanan ke
+  `menunggu_pembayaran` dan menyimpan alasan.
+- Tunai: pesanan tetap `menunggu_pembayaran` sampai barang diterima; penjual
+  boleh mengirim lebih dulu, lalu warga menyelesaikan pesanan dan `dibayar_at`
+  diisi pada saat itu.
+- Kas masuk `penjualan_produk` organisasi dicatat saat transfer diverifikasi
+  atau saat pesanan tunai selesai, bukan saat pembeli menekan tombol bayar.
+- `payout_accounts` memakai policy owner/org/admin. Pembeli tidak dapat
+  membaca tabel mentah; akses hanya lewat `get_order_payout_account` yang
+  dibatasi pada pesanan transfer miliknya.
+- Bucket `order-payment-proofs` hanya dapat dibaca pembeli, penjual, staf
+  organisasi penjual, dan admin; unggah hanya oleh pembeli pesanan tersebut.
 
 ## Bukti pembayaran & antrean WhatsApp (migrasi 18)
 
@@ -311,10 +358,38 @@ select proname
 from pg_proc
 where pronamespace = 'public'::regnamespace
   and proname in (
-    'create_product_order', 'pay_product_order', 'cancel_product_order',
+    'create_product_order', 'cancel_product_order',
     'ship_product_order', 'complete_product_order'
   )
   order by proname;
+
+-- Pembayaran marketplace (migrasi 20): RPC baru harus ada, RPC lama hilang
+select proname
+from pg_proc
+where pronamespace = 'public'::regnamespace
+  and proname in (
+    'save_payout_account', 'get_my_payout_account',
+    'seller_payout_available', 'get_order_payout_account',
+    'submit_product_payment_proof', 'verify_product_payment'
+  )
+  order by proname;
+select count(*) as rpc_lama_masih_ada
+from pg_proc
+where pronamespace = 'public'::regnamespace
+  and proname = 'pay_product_order';
+
+-- Status enum dan kolom bukti pesanan
+select enumlabel
+from pg_enum
+where enumtypid = 'public.product_order_status'::regtype
+order by enumsortorder;
+select column_name
+from information_schema.columns
+where table_schema = 'public' and table_name = 'product_orders'
+  and column_name in (
+    'bukti_bayar_url', 'bukti_bayar_at', 'pembayaran_diverifikasi_at',
+    'pembayaran_ditolak_at', 'alasan_bayar_ditolak'
+  );
 
 -- Master jenis sampah & organisasi untuk admin
 select count(*) as jenis_sampah from public.waste_types;
@@ -347,13 +422,18 @@ untuk memastikan:
     item dan alokasi lot tetap tertutup.
 11. Hanya warga yang dapat membuat pesanan produk; stok berkurang saat
     pesanan dibuat dan kembali saat dibatalkan sebelum dikirim.
-12. Pembayaran produk menulis kas masuk `penjualan_produk` hanya untuk penjual
-    yang memiliki organisasi. Pembatalan setelah dibayar menulis `koreksi`.
-13. Warga hanya melihat pesanan miliknya; penjual/org penjual hanya melihat
+12. Pembayaran produk tidak lagi memakai RPC lama: transfer wajib bukti dan
+    verifikasi penjual, tunai baru tercatat saat pesanan selesai. Kas masuk
+    `penjualan_produk` hanya ditulis untuk penjual yang memiliki organisasi.
+    Pembatalan setelah dibayar menulis `koreksi`.
+13. Rekening penerimaan hanya terbaca pemilik/org/admin, dan pembeli hanya
+    dapat mengambil rekening lewat `get_order_payout_account` untuk pesanan
+    transfer aktif miliknya.
+14. Warga hanya melihat pesanan miliknya; penjual/org penjual hanya melihat
     pesanan masuknya. Warga lain tidak dapat membaca pesanan tersebut.
-14. Non-admin tidak dapat mengubah `waste_types` atau status `organizations`;
+15. Non-admin tidak dapat mengubah `waste_types` atau status `organizations`;
     admin dapat memverifikasi/menolak organisasi dan mengelola master sampah.
-15. Nilai enum lama `pembeli`/`pengepul` tidak lagi dipakai baris profil atau
+16. Nilai enum lama `pembeli`/`pengepul` tidak lagi dipakai baris profil atau
     organisasi mana pun; registrasi baru selalu menghasilkan `warga`. Nama
     internal lain sudah memakai `industri` (lihat migrasi 17).
 

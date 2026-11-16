@@ -9,6 +9,7 @@ import { toNumber } from '@/lib/utils';
 import type {
   AppRole,
   PaymentMethod,
+  PayoutAccount,
   ProductCondition,
   ProductOrderRecord,
   ProductRecord,
@@ -27,8 +28,9 @@ const PRODUCT_SELECT = `
 
 const PRODUCT_ORDER_SELECT = `
   id, nomor, pembeli_id, penjual_id, penjual_org_id, status, subtotal, total,
-  metode_bayar, nomor_wa, alamat, catatan, dibayar_at, selesai_at, created_at,
-  updated_at,
+  metode_bayar, nomor_wa, alamat, catatan, dibayar_at, selesai_at,
+  bukti_bayar_url, bukti_bayar_at, pembayaran_diverifikasi_at,
+  pembayaran_ditolak_at, alasan_bayar_ditolak, created_at, updated_at,
   pembeli:profiles!product_orders_pembeli_id_fkey(nama),
   penjual:profiles!product_orders_penjual_id_fkey(nama, role),
   penjual_org:organizations!product_orders_penjual_org_id_fkey(nama, alamat, kota, telepon),
@@ -256,12 +258,14 @@ export function useCreateProductOrder() {
       nomorWa: string;
       alamat: string;
       catatan: string;
+      metodeBayar: PaymentMethod;
     }) => {
       const { data, error } = await supabase.rpc('create_product_order', {
         p_items: input.items,
         p_nomor_wa: input.nomorWa,
         p_alamat: input.alamat,
         p_catatan: input.catatan,
+        p_metode: input.metodeBayar,
       });
 
       if (error) {
@@ -274,21 +278,46 @@ export function useCreateProductOrder() {
   });
 }
 
-export function usePayProductOrder() {
+export function useSubmitProductPaymentProof() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: { orderId: string; path: string }) => {
+      const { data, error } = await supabase.rpc(
+        'submit_product_payment_proof',
+        {
+          p_order_id: input.orderId,
+          p_path: input.path,
+        },
+      );
+
+      if (error) {
+        throw readableError(error, 'Bukti transfer gagal dikirim.');
+      }
+
+      return data as unknown as ProductOrderRecord;
+    },
+    onSuccess: () => invalidateProductData(queryClient),
+  });
+}
+
+export function useVerifyProductPayment() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (input: {
       orderId: string;
-      metodeBayar: PaymentMethod;
+      terima: boolean;
+      alasan?: string;
     }) => {
-      const { data, error } = await supabase.rpc('pay_product_order', {
+      const { data, error } = await supabase.rpc('verify_product_payment', {
         p_order_id: input.orderId,
-        p_metode: input.metodeBayar,
+        p_terima: input.terima,
+        p_alasan: input.alasan ?? null,
       });
 
       if (error) {
-        throw readableError(error, 'Pembayaran pesanan gagal dicatat.');
+        throw readableError(error, 'Verifikasi pembayaran gagal disimpan.');
       }
 
       return data as unknown as ProductOrderRecord;
@@ -296,6 +325,93 @@ export function usePayProductOrder() {
     onSuccess: () => {
       invalidateProductData(queryClient);
       void queryClient.invalidateQueries({ queryKey: ['cash'] });
+    },
+  });
+}
+
+export function useSellerPayoutAvailability(
+  penjualId: string | null,
+  orgId: string | null,
+) {
+  return useQuery({
+    queryKey: ['payout-availability', penjualId, orgId],
+    enabled: Boolean(penjualId),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('seller_payout_available', {
+        p_penjual_id: penjualId,
+        p_org_id: orgId,
+      });
+
+      if (error) {
+        throw readableError(error, 'Status rekening penjual gagal dimuat.');
+      }
+
+      return Boolean(data);
+    },
+  });
+}
+
+export function usePayoutAccount(enabled = true) {
+  return useQuery({
+    queryKey: ['payout-account'],
+    enabled,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_my_payout_account');
+
+      if (error) {
+        throw readableError(error, 'Rekening penerimaan gagal dimuat.');
+      }
+
+      return (data ?? null) as unknown as PayoutAccount | null;
+    },
+  });
+}
+
+export function useOrderPayoutAccount(orderId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ['order-payout-account', orderId],
+    enabled: Boolean(orderId && enabled),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_order_payout_account', {
+        p_order_id: orderId,
+      });
+
+      if (error) {
+        throw readableError(error, 'Rekening penjual gagal dimuat.');
+      }
+
+      return (data ?? null) as unknown as PayoutAccount | null;
+    },
+  });
+}
+
+export function useSavePayoutAccount() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: {
+      bankNama: string;
+      nomorRekening: string;
+      atasNama: string;
+    }) => {
+      const { data, error } = await supabase.rpc('save_payout_account', {
+        p_bank_nama: input.bankNama,
+        p_nomor_rekening: input.nomorRekening,
+        p_atas_nama: input.atasNama,
+      });
+
+      if (error) {
+        throw readableError(error, 'Rekening penerimaan gagal disimpan.');
+      }
+
+      return data as unknown as PayoutAccount;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['payout-account'] });
+      void queryClient.invalidateQueries({ queryKey: ['payout-availability'] });
     },
   });
 }

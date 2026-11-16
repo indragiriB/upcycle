@@ -1,16 +1,30 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { AlertCircle, Package, ShoppingBag } from 'lucide-react';
+import {
+  AlertCircle,
+  Banknote,
+  CheckCircle2,
+  Landmark,
+  Package,
+  ShoppingBag,
+} from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Textarea } from '@/components/ui/Textarea';
-import { useCreateProductOrder } from '@/hooks/useProducts';
+import {
+  useCreateProductOrder,
+  useSellerPayoutAvailability,
+} from '@/hooks/useProducts';
 import {
   isValidWhatsApp,
   normalizedWhatsApp,
 } from '@/lib/deposits';
 import { formatCurrency } from '@/lib/utils';
-import type { ProductOrderRecord, ProductRecord } from '@/types/database';
+import type {
+  PaymentMethod,
+  ProductOrderRecord,
+  ProductRecord,
+} from '@/types/database';
 
 export function ProductOrderDialog({
   open,
@@ -27,8 +41,16 @@ export function ProductOrderDialog({
   const [nomorWa, setNomorWa] = useState('');
   const [alamat, setAlamat] = useState('');
   const [catatan, setCatatan] = useState('');
+  const [metode, setMetode] = useState<PaymentMethod>('transfer');
   const [error, setError] = useState<string | null>(null);
   const mutation = useCreateProductOrder();
+  const payoutQuery = useSellerPayoutAvailability(
+    product?.penjual_id ?? null,
+    product?.penjual_org_id ?? null,
+  );
+
+  const hasPayoutAccount = payoutQuery.data === true;
+  const checkingPayout = payoutQuery.isLoading;
 
   useEffect(() => {
     if (!open) return;
@@ -36,8 +58,14 @@ export function ProductOrderDialog({
     setNomorWa('');
     setAlamat('');
     setCatatan('');
+    setMetode('transfer');
     setError(null);
   }, [open, product?.id]);
+
+  useEffect(() => {
+    if (!open || !payoutQuery.isSuccess) return;
+    if (!payoutQuery.data) setMetode('tunai');
+  }, [open, payoutQuery.isSuccess, payoutQuery.data]);
 
   const jumlahValue = Number(jumlah);
   const total =
@@ -50,6 +78,13 @@ export function ProductOrderDialog({
     setError(null);
 
     if (!product) return;
+
+    if (metode === 'transfer' && !hasPayoutAccount) {
+      setError(
+        'Penjual belum mengisi rekening penerimaan. Pilih tunai/bayar di tempat atau hubungi penjual.',
+      );
+      return;
+    }
 
     if (
       !Number.isInteger(jumlahValue) ||
@@ -80,6 +115,7 @@ export function ProductOrderDialog({
         nomorWa: normalizedWhatsApp(nomorWa),
         alamat: alamat.trim(),
         catatan: catatan.trim(),
+        metodeBayar: metode,
       });
       onCreated(order);
       onClose();
@@ -101,7 +137,7 @@ export function ProductOrderDialog({
       open={open}
       onClose={onClose}
       title="Buat pesanan produk"
-      description="Stok akan dikunci setelah pesanan dibuat. Pembayaran dicatat langsung ke penjual."
+      description="Pilih cara bayar. Stok dikunci setelah pesanan dibuat dan pembayaran tercatat menunggu sampai sesuai metode."
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -184,6 +220,70 @@ export function ProductOrderDialog({
           placeholder="Contoh: kirim setelah jam 15.00."
         />
 
+        <div>
+          <p className="mb-2 text-[13px] font-semibold text-ink">
+            Metode pembayaran
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              disabled={checkingPayout || !hasPayoutAccount}
+              onClick={() => setMetode('transfer')}
+              className={`flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-left transition-colors ${
+                metode === 'transfer'
+                  ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-500/10'
+                  : 'border-black/[0.07] bg-[#f7f9f6] hover:border-black/15'
+              } disabled:cursor-not-allowed disabled:opacity-60`}
+            >
+              <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 text-[12px] font-bold text-ink">
+                  Transfer bank
+                  {metode === 'transfer' && hasPayoutAccount && (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-brand-600" />
+                  )}
+                </span>
+                <span className="mt-0.5 block text-[10px] leading-4 text-muted">
+                  {checkingPayout
+                    ? 'Memeriksa rekening penjual…'
+                    : hasPayoutAccount
+                      ? 'Rekening penjual muncul setelah pesanan dibuat. Unggah bukti transfer.'
+                      : 'Penjual belum mengisi rekening penerimaan.'}
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMetode('tunai')}
+              className={`flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-left transition-colors ${
+                metode === 'tunai'
+                  ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-500/10'
+                  : 'border-black/[0.07] bg-[#f7f9f6] hover:border-black/15'
+              }`}
+            >
+              <Banknote className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 text-[12px] font-bold text-ink">
+                  Tunai / bayar di tempat
+                  {metode === 'tunai' && (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-brand-600" />
+                  )}
+                </span>
+                <span className="mt-0.5 block text-[10px] leading-4 text-muted">
+                  Bayar saat barang diterima. Penjual boleh mengirim lebih dulu.
+                </span>
+              </span>
+            </button>
+          </div>
+          {!checkingPayout && !hasPayoutAccount && (
+            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[10px] leading-4 text-amber-800">
+              Penjual belum mengisi rekening. Pilih tunai/bayar di tempat atau
+              hubungi penjual lewat WhatsApp.
+            </p>
+          )}
+        </div>
+
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-50 px-4 py-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-900/60">
@@ -192,8 +292,17 @@ export function ProductOrderDialog({
             <p className="text-lg font-extrabold text-brand-900">
               {formatCurrency(total)}
             </p>
+            <p className="text-[10px] text-brand-900/60">
+              {metode === 'transfer'
+                ? 'Transfer ke rekening penjual setelah pesanan dibuat.'
+                : 'Dibayar tunai saat barang diterima.'}
+            </p>
           </div>
-          <Button type="submit" loading={mutation.isPending}>
+          <Button
+            type="submit"
+            loading={mutation.isPending}
+            disabled={checkingPayout}
+          >
             <ShoppingBag className="h-3.5 w-3.5" />
             Buat pesanan
           </Button>

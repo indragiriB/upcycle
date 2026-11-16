@@ -7,6 +7,7 @@ import {
   Camera,
   CheckCircle2,
   ExternalLink,
+  Landmark,
   Leaf,
   LockKeyhole,
   LogOut,
@@ -22,6 +23,10 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/auth/AuthProvider';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import {
+  usePayoutAccount,
+  useSavePayoutAccount,
+} from '@/hooks/useProducts';
 import { absoluteAppUrl } from '@/lib/paths';
 import { supabase } from '@/lib/supabase';
 import { compressImage } from '@/lib/images';
@@ -83,11 +88,32 @@ export function ProfilePage() {
   } | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 
+  const [bankNama, setBankNama] = useState('');
+  const [nomorRekening, setNomorRekening] = useState('');
+  const [atasNama, setAtasNama] = useState('');
+  const [payoutMessage, setPayoutMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  const canSell =
+    profile?.role === 'warga' || profile?.role === 'industri';
+  const payoutQuery = usePayoutAccount(canSell);
+  const savePayout = useSavePayoutAccount();
+
   usePageTitle('Profil & pengaturan');
 
   useEffect(() => {
     if (profile?.nama) setNama(profile.nama);
   }, [profile?.nama]);
+
+  useEffect(() => {
+    const payout = payoutQuery.data;
+    if (!payout) return;
+    setBankNama(payout.bank_nama);
+    setNomorRekening(payout.nomor_rekening);
+    setAtasNama(payout.atas_nama);
+  }, [payoutQuery.data]);
 
   if (!profile) return null;
 
@@ -236,6 +262,60 @@ export function ProfilePage() {
       type: 'success',
       text: 'Tautan reset password sudah dikirim ke email akunmu.',
     });
+  };
+
+  const handleSavePayout = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setPayoutMessage(null);
+
+    const bank = bankNama.trim();
+    const nomor = nomorRekening.replace(/\D/g, '');
+    const pemilik = atasNama.trim();
+
+    if (bank.length < 2) {
+      setPayoutMessage({
+        type: 'error',
+        text: 'Nama bank wajib diisi minimal 2 karakter.',
+      });
+      return;
+    }
+
+    if (!/^\d{6,30}$/.test(nomor)) {
+      setPayoutMessage({
+        type: 'error',
+        text: 'Nomor rekening harus terdiri dari 6–30 digit angka.',
+      });
+      return;
+    }
+
+    if (pemilik.length < 2) {
+      setPayoutMessage({
+        type: 'error',
+        text: 'Nama pemilik rekening wajib diisi minimal 2 karakter.',
+      });
+      return;
+    }
+
+    try {
+      await savePayout.mutateAsync({
+        bankNama: bank,
+        nomorRekening: nomor,
+        atasNama: pemilik,
+      });
+      setPayoutMessage({
+        type: 'success',
+        text: 'Rekening penerimaan tersimpan. Pembeli transfer akan melihat rekening ini pada pesanannya.',
+      });
+      window.setTimeout(() => setPayoutMessage(null), 6000);
+    } catch (failure) {
+      setPayoutMessage({
+        type: 'error',
+        text:
+          failure instanceof Error
+            ? failure.message
+            : 'Rekening penerimaan gagal disimpan. Coba lagi.',
+      });
+    }
   };
 
   const handleSignOut = async () => {
@@ -430,6 +510,109 @@ export function ProfilePage() {
               </div>
             </form>
           </Card>
+
+          {canSell && (
+            <Card className="p-4 md:p-5">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                  <Landmark className="h-[18px] w-[18px]" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-ink">
+                    Rekening penerimaan
+                    {payoutQuery.data && (
+                      <Badge tone="green" className="px-1.5 py-0.5 text-[8px]">
+                        Tersimpan
+                      </Badge>
+                    )}
+                  </h2>
+                  <p className="text-[11px] text-muted">
+                    {profile.role === 'industri' && organization
+                      ? `Dipakai bersama staf ${organization.nama} untuk pembayaran transfer.`
+                      : 'Tujuan transfer pembeli saat kamu berjualan produk.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3 rounded-2xl bg-[#f8faf7] px-4 py-3 text-[10px] leading-4 text-muted">
+                Rekening hanya ditampilkan kepada pembeli pada pesanan transfer
+                yang masih aktif. UPCYCLE tidak menahan dana; pastikan rekening
+                aktif dan atas nama yang benar.
+              </div>
+
+              <form
+                onSubmit={(event) => void handleSavePayout(event)}
+                className="mt-4 space-y-3.5"
+                noValidate
+              >
+                <Input
+                  label="Nama bank"
+                  value={bankNama}
+                  onChange={(event) => setBankNama(event.target.value)}
+                  icon={Landmark}
+                  placeholder="Contoh: BCA, BRI, Mandiri"
+                  autoComplete="organization"
+                  required
+                />
+
+                <Input
+                  label="Nomor rekening"
+                  value={nomorRekening}
+                  onChange={(event) => setNomorRekening(event.target.value)}
+                  icon={Landmark}
+                  placeholder="Contoh: 1234567890"
+                  inputMode="numeric"
+                  hint="Hanya angka, 6–30 digit. Spasi dan tanda baca dihapus otomatis."
+                  required
+                />
+
+                <Input
+                  label="Atas nama"
+                  value={atasNama}
+                  onChange={(event) => setAtasNama(event.target.value)}
+                  icon={UserRound}
+                  placeholder="Nama sesuai buku tabungan"
+                  autoComplete="name"
+                  required
+                />
+
+                {payoutQuery.isError && (
+                  <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-[11px] leading-5 text-amber-800">
+                    Rekening yang tersimpan belum bisa dimuat. Pastikan migrasi
+                    pembayaran sudah diterapkan, lalu muat ulang halaman.
+                  </p>
+                )}
+
+                {payoutMessage && (
+                  <p
+                    className={cn(
+                      'rounded-xl px-3.5 py-2.5 text-[11px] leading-5',
+                      payoutMessage.type === 'success'
+                        ? 'bg-brand-50 text-brand-800'
+                        : 'bg-red-50 text-red-700',
+                    )}
+                  >
+                    {payoutMessage.text}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[10px] text-muted">
+                    Diperlukan agar pembeli dapat memilih transfer bank.
+                  </p>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    loading={savePayout.isPending}
+                    disabled={payoutQuery.isLoading}
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    {payoutQuery.data ? 'Perbarui rekening' : 'Simpan rekening'}
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          )}
 
           <Card className="p-4 md:p-5">
             <div className="flex items-center gap-2.5">

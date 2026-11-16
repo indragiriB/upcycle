@@ -109,6 +109,7 @@ export const STOCK_STATUS_LABELS: Record<string, string> = {
 
 export const PRODUCT_ORDER_STATUS_LABELS: Record<string, string> = {
   menunggu_pembayaran: 'Menunggu pembayaran',
+  menunggu_verifikasi: 'Menunggu verifikasi',
   dibayar: 'Dibayar',
   dikirim: 'Dikirim',
   selesai: 'Selesai',
@@ -117,6 +118,7 @@ export const PRODUCT_ORDER_STATUS_LABELS: Record<string, string> = {
 
 export const PRODUCT_ORDER_STATUS_TONES: Record<string, BadgeTone> = {
   menunggu_pembayaran: 'amber',
+  menunggu_verifikasi: 'amber',
   dibayar: 'green',
   dikirim: 'green',
   selesai: 'neutral',
