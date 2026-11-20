@@ -6,7 +6,6 @@ import {
   Leaf,
   Package,
   Recycle,
-  ShieldCheck,
   UserRound,
   Warehouse,
   type LucideIcon,
@@ -32,7 +31,6 @@ const ROLE_ICONS: Record<AppRole, LucideIcon> = {
   bsu: Building2,
   bsi: Warehouse,
   industri: Package,
-  admin: ShieldCheck,
 };
 
 const TYPE_ICONS: Record<string, LucideIcon> = {

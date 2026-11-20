@@ -9,9 +9,9 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
-import { useUpdateOrganizationStatus } from '@/hooks/useAdmin';
+import { useUpdateOrganizationStatus } from '@/hooks/useManagement';
 import { ORG_TYPE_LABELS } from '@/lib/roles';
-import type { OrganizationAdminRecord } from '@/types/database';
+import type { ManagedOrganizationRecord } from '@/types/database';
 
 export type OrganizationDecision = 'verify' | 'reject';
 
@@ -20,21 +20,21 @@ export function OrganizationDecisionDialog({
   onClose,
   organization,
   decision,
-  adminId,
+  verifierId,
   onSuccess,
 }: {
   open: boolean;
   onClose: () => void;
-  organization: OrganizationAdminRecord | null;
+  organization: ManagedOrganizationRecord | null;
   decision: OrganizationDecision;
-  adminId: string | null;
+  verifierId: string | null;
   onSuccess?: (
-    organization: OrganizationAdminRecord,
+    organization: ManagedOrganizationRecord,
     decision: OrganizationDecision,
   ) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const mutation = useUpdateOrganizationStatus(adminId);
+  const mutation = useUpdateOrganizationStatus(verifierId);
   const isVerify = decision === 'verify';
 
   useEffect(() => {

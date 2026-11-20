@@ -8,16 +8,16 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
-import { useAdminOrganizations, useUpdateUserAccess } from '@/hooks/useAdmin';
+import { useManagedOrganizations, useUpdateUserAccess } from '@/hooks/useManagement';
 import { ORG_TYPE_LABELS, ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/lib/roles';
 import { VERIFICATION_LABELS } from '@/lib/status';
 import type {
-  AdminProfileRecord,
+  ManagedProfileRecord,
   AppRole,
   OrganizationType,
 } from '@/types/database';
 
-const ROLE_OPTIONS: AppRole[] = ['warga', 'bsu', 'bsi', 'industri', 'admin'];
+const ROLE_OPTIONS: AppRole[] = ['warga', 'bsu', 'bsi', 'industri'];
 
 const ROLE_ORG_TYPE: Partial<Record<AppRole, OrganizationType>> = {
   bsu: 'bsu',
@@ -34,15 +34,15 @@ export function UserAccessDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  user: AdminProfileRecord | null;
+  user: ManagedProfileRecord | null;
   currentUserId: string | null;
-  onSuccess?: (user: AdminProfileRecord) => void;
+  onSuccess?: (user: ManagedProfileRecord) => void;
 }) {
   const [role, setRole] = useState<AppRole>('warga');
   const [orgId, setOrgId] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const organizationsQuery = useAdminOrganizations();
+  const organizationsQuery = useManagedOrganizations();
   const mutation = useUpdateUserAccess();
 
   const requiredOrgType = ROLE_ORG_TYPE[role];
@@ -122,7 +122,7 @@ export function UserAccessDialog({
           <div className="flex items-start gap-2.5 rounded-2xl border border-amber-100 bg-amber-50 px-3.5 py-3 text-[11px] leading-5 text-amber-800">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             Ini akun Anda sendiri. Peran akun sendiri tidak dapat diubah agar
-            akses admin tidak hilang.
+            akses petugas BSI tidak hilang.
           </div>
         )}
 

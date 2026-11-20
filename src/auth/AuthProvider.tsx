@@ -74,7 +74,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (data) {
-        setProfile(data as unknown as ProfileWithOrganization);
+        const nextProfile = data as unknown as ProfileWithOrganization;
+
+        // Jaring pengaman sebelum migrasi dijalankan: akun lama berperan admin
+        // tetap bisa masuk sebagai warga, bukan kehilangan akses.
+        if ((nextProfile.role as string) === 'admin') {
+          nextProfile.role = 'warga';
+          nextProfile.org_id = null;
+          nextProfile.organizations = null;
+        }
+
+        setProfile(nextProfile);
         setProfileError(null);
         setLoading(false);
         return;

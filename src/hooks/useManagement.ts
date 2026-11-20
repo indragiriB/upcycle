@@ -2,22 +2,22 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { WASTE_TYPES_KEY } from '@/hooks/usePrices';
 import type {
-  AdminProfileRecord,
+  ManagedProfileRecord,
   AppRole,
-  OrganizationAdminRecord,
+  ManagedOrganizationRecord,
   VerificationStatus,
   WasteType,
 } from '@/types/database';
 
-export const ADMIN_ORGANIZATIONS_KEY = 'admin-organizations';
-export const ADMIN_PROFILES_KEY = 'admin-profiles';
+export const MANAGED_ORGANIZATIONS_KEY = 'managed-organizations';
+export const MANAGED_PROFILES_KEY = 'managed-profiles';
 
-const ADMIN_PROFILE_SELECT = `
+const MANAGED_PROFILE_SELECT = `
   id, nama, role, org_id, avatar_url, created_at,
   organizations:org_id (id, nama, tipe, status)
 `;
 
-const ADMIN_ORGANIZATION_SELECT = `
+const MANAGED_ORGANIZATION_SELECT = `
   id, tipe, nama, slug, alamat, kota, provinsi, telepon, email, lat, lng,
   logo_url, status, verified_at, verified_by, created_at, updated_at
 `;
@@ -59,9 +59,9 @@ function normalizeWasteType(row: WasteType): WasteType {
   };
 }
 
-export function useAdminWasteTypes() {
+export function useManagedWasteTypes() {
   return useQuery({
-    queryKey: [WASTE_TYPES_KEY, 'admin'],
+    queryKey: [WASTE_TYPES_KEY, 'manage'],
     staleTime: 30_000,
     queryFn: async () => {
       const { data, error } = await supabase
@@ -139,14 +139,14 @@ export function useUpdateWasteType() {
   });
 }
 
-export function useAdminOrganizations() {
+export function useManagedOrganizations() {
   return useQuery({
-    queryKey: [ADMIN_ORGANIZATIONS_KEY],
+    queryKey: [MANAGED_ORGANIZATIONS_KEY],
     staleTime: 20_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('organizations')
-        .select(ADMIN_ORGANIZATION_SELECT)
+        .select(MANAGED_ORGANIZATION_SELECT)
         .order('created_at', { ascending: false })
         .limit(300);
 
@@ -154,7 +154,7 @@ export function useAdminOrganizations() {
         throw new Error(error.message || 'Organisasi gagal dimuat.');
       }
 
-      return (data ?? []) as OrganizationAdminRecord[];
+      return (data ?? []) as ManagedOrganizationRecord[];
     },
   });
 }
@@ -189,7 +189,7 @@ export function useUpdateOrganizationDetails() {
           lng: input.lng,
         })
         .eq('id', input.id)
-        .select(ADMIN_ORGANIZATION_SELECT)
+        .select(MANAGED_ORGANIZATION_SELECT)
         .single();
 
       if (error) {
@@ -199,17 +199,17 @@ export function useUpdateOrganizationDetails() {
         throw new Error(error.message || 'Data organisasi gagal disimpan.');
       }
 
-      return data as OrganizationAdminRecord;
+      return data as ManagedOrganizationRecord;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [ADMIN_ORGANIZATIONS_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [MANAGED_ORGANIZATIONS_KEY] });
       void queryClient.invalidateQueries({ queryKey: ['organizations'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
 }
 
-export function useUpdateOrganizationStatus(adminId: string | null) {
+export function useUpdateOrganizationStatus(verifierId: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -217,8 +217,8 @@ export function useUpdateOrganizationStatus(adminId: string | null) {
       id: string;
       status: Extract<VerificationStatus, 'verified' | 'rejected' | 'pending'>;
     }) => {
-      if (!adminId) {
-        throw new Error('Sesi admin tidak ditemukan.');
+      if (!verifierId) {
+        throw new Error('Sesi petugas BSI tidak ditemukan.');
       }
 
       const verified = input.status === 'verified';
@@ -228,20 +228,20 @@ export function useUpdateOrganizationStatus(adminId: string | null) {
         .update({
           status: input.status,
           verified_at: verified ? new Date().toISOString() : null,
-          verified_by: verified ? adminId : null,
+          verified_by: verified ? verifierId : null,
         })
         .eq('id', input.id)
-        .select(ADMIN_ORGANIZATION_SELECT)
+        .select(MANAGED_ORGANIZATION_SELECT)
         .single();
 
       if (error) {
         throw new Error(error.message || 'Status organisasi gagal diperbarui.');
       }
 
-      return data as OrganizationAdminRecord;
+      return data as ManagedOrganizationRecord;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [ADMIN_ORGANIZATIONS_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [MANAGED_ORGANIZATIONS_KEY] });
       void queryClient.invalidateQueries({ queryKey: ['organizations'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
@@ -264,20 +264,20 @@ function userAccessError(error: { message: string } | null) {
     return new Error('Tipe organisasi tidak cocok dengan peran yang dipilih.');
   }
   if (message.includes('tidak boleh terhubung ke organisasi')) {
-    return new Error('Peran warga dan admin tidak boleh terhubung ke organisasi usaha.');
+    return new Error('Peran warga tidak boleh terhubung ke organisasi usaha.');
   }
 
   return new Error(message || 'Peran pengguna gagal diperbarui.');
 }
 
-export function useAdminProfiles() {
+export function useManagedProfiles() {
   return useQuery({
-    queryKey: [ADMIN_PROFILES_KEY],
+    queryKey: [MANAGED_PROFILES_KEY],
     staleTime: 20_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select(ADMIN_PROFILE_SELECT)
+        .select(MANAGED_PROFILE_SELECT)
         .order('created_at', { ascending: false })
         .limit(500);
 
@@ -285,7 +285,7 @@ export function useAdminProfiles() {
         throw new Error(error.message || 'Daftar pengguna gagal dimuat.');
       }
 
-      return (data ?? []) as unknown as AdminProfileRecord[];
+      return (data ?? []) as unknown as ManagedProfileRecord[];
     },
   });
 }
@@ -299,15 +299,15 @@ export function useUpdateUserAccess() {
         .from('profiles')
         .update({ role: input.role, org_id: input.orgId })
         .eq('id', input.id)
-        .select(ADMIN_PROFILE_SELECT)
+        .select(MANAGED_PROFILE_SELECT)
         .single();
 
       if (error) throw userAccessError(error);
 
-      return data as unknown as AdminProfileRecord;
+      return data as unknown as ManagedProfileRecord;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [ADMIN_PROFILES_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [MANAGED_PROFILES_KEY] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });

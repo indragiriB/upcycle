@@ -9,7 +9,7 @@ import {
   useCreateWasteType,
   useUpdateWasteType,
   type WasteTypeInput,
-} from '@/hooks/useAdmin';
+} from '@/hooks/useManagement';
 import type { WasteType } from '@/types/database';
 
 const ICON_OPTIONS = [

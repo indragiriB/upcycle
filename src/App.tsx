@@ -130,17 +130,17 @@ const WargaOrdersPage = lazy(() =>
   })),
 );
 const WasteTypesPage = lazy(() =>
-  import('@/pages/admin/WasteTypesPage').then((module) => ({
+  import('@/pages/bsu/WasteTypesPage').then((module) => ({
     default: module.WasteTypesPage,
   })),
 );
 const OrganizationVerificationPage = lazy(() =>
-  import('@/pages/admin/OrganizationVerificationPage').then((module) => ({
+  import('@/pages/bsi/OrganizationVerificationPage').then((module) => ({
     default: module.OrganizationVerificationPage,
   })),
 );
 const UsersPage = lazy(() =>
-  import('@/pages/admin/UsersPage').then((module) => ({
+  import('@/pages/bsi/UsersPage').then((module) => ({
     default: module.UsersPage,
   })),
 );
@@ -345,29 +345,33 @@ function AppRoutes() {
           <Route path="/pembeli/pesanan" element={<Navigate to="/warga/pesanan" replace />} />
 
           <Route
-            path="/admin/jenis-sampah"
+            path="/bsu/jenis-sampah"
             element={
-              <RoleGate path="/admin/jenis-sampah">
+              <RoleGate path="/bsu/jenis-sampah">
                 <WasteTypesPage />
               </RoleGate>
             }
           />
           <Route
-            path="/admin/organisasi"
+            path="/bsi/organisasi"
             element={
-              <RoleGate path="/admin/organisasi">
+              <RoleGate path="/bsi/organisasi">
                 <OrganizationVerificationPage />
               </RoleGate>
             }
           />
           <Route
-            path="/admin/pengguna"
+            path="/bsi/pengguna"
             element={
-              <RoleGate path="/admin/pengguna">
+              <RoleGate path="/bsi/pengguna">
                 <UsersPage />
               </RoleGate>
             }
           />
+
+          <Route path="/admin/jenis-sampah" element={<Navigate to="/bsu/jenis-sampah" replace />} />
+          <Route path="/admin/organisasi" element={<Navigate to="/bsi/organisasi" replace />} />
+          <Route path="/admin/pengguna" element={<Navigate to="/bsi/pengguna" replace />} />
         </Route>
       </Route>
 

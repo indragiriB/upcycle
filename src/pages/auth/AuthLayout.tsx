@@ -68,7 +68,7 @@ export function AuthLayout({
               <span className="text-brand-400">nilai yang bertumbuh.</span>
             </h2>
             <p className="mt-4 max-w-[430px] text-sm leading-6 text-white/50">
-              Satu ruang kerja untuk warga, bank sampah, industri, dan admin
+              Satu ruang kerja untuk warga, bank sampah, dan industri
               produk daur ulang.
             </p>
 

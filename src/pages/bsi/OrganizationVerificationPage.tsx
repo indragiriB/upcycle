@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   BadgeCheck,
@@ -14,10 +15,11 @@ import {
   Search,
   ShieldCheck,
   ShieldX,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '@/auth/AuthProvider';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { useAdminOrganizations } from '@/hooks/useAdmin';
+import { useManagedOrganizations } from '@/hooks/useManagement';
 import {
   VERIFICATION_LABELS,
   VERIFICATION_TONES,
@@ -45,11 +47,11 @@ import { StatCard, StatCardSkeleton } from '@/components/dashboard/StatCard';
 import {
   OrganizationDecisionDialog,
   type OrganizationDecision,
-} from '@/components/admin/OrganizationDecisionDialog';
-import { OrganizationDetailsDialog } from '@/components/admin/OrganizationDetailsDialog';
+} from '@/components/manage/OrganizationDecisionDialog';
+import { OrganizationDetailsDialog } from '@/components/manage/OrganizationDetailsDialog';
 import type {
   DashboardStat,
-  OrganizationAdminRecord,
+  ManagedOrganizationRecord,
   OrganizationType,
   VerificationStatus,
 } from '@/types/database';
@@ -77,14 +79,14 @@ export function OrganizationVerificationPage() {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('semua');
   const [search, setSearch] = useState('');
   const [decision, setDecision] = useState<{
-    organization: OrganizationAdminRecord;
+    organization: ManagedOrganizationRecord;
     action: OrganizationDecision;
   } | null>(null);
-  const [editing, setEditing] = useState<OrganizationAdminRecord | null>(null);
+  const [editing, setEditing] = useState<ManagedOrganizationRecord | null>(null);
 
   usePageTitle('Verifikasi organisasi');
 
-  const organizationsQuery = useAdminOrganizations();
+  const organizationsQuery = useManagedOrganizations();
   const organizations = organizationsQuery.data ?? [];
 
   const pendingCount = organizations.filter(
@@ -103,7 +105,7 @@ export function OrganizationVerificationPage() {
       label: 'Menunggu verifikasi',
       value: pendingCount,
       format: 'number',
-      hint: 'Perlu ditinjau admin',
+      hint: 'Perlu ditinjau BSI',
       badge: pendingCount > 0 ? 'Perlu aksi' : undefined,
     },
     {
@@ -157,11 +159,20 @@ export function OrganizationVerificationPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 pb-4">
       <PageHeader
-        eyebrow="Admin & verifikasi"
+        eyebrow="Verifikasi BSI"
         title="Verifikasi organisasi"
-        description="Tinjau akun BSU, BSI, dan industri yang mendaftar. Organisasi terverifikasi dapat dipakai pada alur setoran, stok, dan marketplace."
+        description="Tinjau akun BSU dan industri yang mendaftar. Organisasi terverifikasi dapat dipakai pada alur setoran, stok, dan marketplace."
         backTo="/dashboard"
         backLabel="Kembali ke dashboard"
+        actions={
+          <Link
+            to="/bsi/pengguna"
+            className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white px-3.5 py-2 text-[11px] font-semibold text-ink shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50"
+          >
+            <Users className="h-3.5 w-3.5 text-brand-600" />
+            Kelola pengguna
+          </Link>
+        }
       />
 
       {notice && (
@@ -306,7 +317,7 @@ export function OrganizationVerificationPage() {
                   const location = mapsUrl(org.lat, org.lng, org.alamat);
                   const phoneLink = whatsappUrl(
                     org.telepon,
-                    `Halo ${org.nama}, kami admin UPCYCLE terkait verifikasi organisasi Anda.`,
+                    `Halo ${org.nama}, kami tim BSI UPCYCLE terkait verifikasi organisasi Anda.`,
                   );
 
                   return (
@@ -487,7 +498,7 @@ export function OrganizationVerificationPage() {
         onClose={() => setDecision(null)}
         organization={decision?.organization ?? null}
         decision={decision?.action ?? 'verify'}
-        adminId={profile?.id ?? null}
+        verifierId={profile?.id ?? null}
         onSuccess={(organization, action) => {
           setNotice({
             tone: 'success',

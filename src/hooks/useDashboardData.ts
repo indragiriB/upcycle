@@ -8,8 +8,6 @@ import {
   DEPOSIT_STATUS_TONES,
   ORDER_STATUS_LABELS,
   ORDER_STATUS_TONES,
-  VERIFICATION_LABELS,
-  VERIFICATION_TONES,
   depositStage,
   statusLabel,
   statusTone,
@@ -70,14 +68,6 @@ interface OrderRow {
   nomor: string;
   status: string;
   total: number | string;
-  created_at: string;
-}
-
-interface OrganizationRow {
-  id: string;
-  nama: string;
-  tipe: string;
-  status: string;
   created_at: string;
 }
 
@@ -503,90 +493,14 @@ async function loadIndustriSnapshot(orgId: string): Promise<DashboardSnapshot> {
   };
 }
 
-async function loadAdminSnapshot(): Promise<DashboardSnapshot> {
-  const [orgResult, wasteResult, profileResult] = await Promise.all([
-    supabase
-      .from('organizations')
-      .select('id, nama, tipe, status, created_at')
-      .order('created_at', { ascending: false })
-      .limit(1000),
-    supabase
-      .from('waste_types')
-      .select('id', { count: 'exact', head: true })
-      .eq('aktif', true),
-    supabase.from('profiles').select('id', { count: 'exact', head: true }),
-  ]);
-
-  if (orgResult.error) throw orgResult.error;
-  if (wasteResult.error) throw wasteResult.error;
-  if (profileResult.error) throw profileResult.error;
-
-  const organizations = (orgResult.data ?? []) as OrganizationRow[];
-  const pending = organizations.filter((row) => row.status === 'pending');
-  const verified = organizations.filter((row) => row.status === 'verified');
-
-  return {
-    stats: [
-      {
-        key: 'pending',
-        label: 'Menunggu verifikasi',
-        value: pending.length,
-        format: 'number',
-        hint: 'Organisasi baru',
-        badge: pending.length > 0 ? 'Perlu aksi' : undefined,
-      },
-      {
-        key: 'verified',
-        label: 'Organisasi terverifikasi',
-        value: verified.length,
-        format: 'number',
-        hint: 'Aktif di jaringan',
-      },
-      {
-        key: 'jenis',
-        label: 'Jenis sampah aktif',
-        value: wasteResult.count ?? 0,
-        format: 'number',
-        hint: 'Master data',
-      },
-      {
-        key: 'pengguna',
-        label: 'Pengguna terdaftar',
-        value: profileResult.count ?? 0,
-        format: 'number',
-        hint: 'Seluruh peran',
-      },
-    ],
-    chart: {
-      title: 'Registrasi organisasi',
-      description: 'Organisasi baru yang mendaftar',
-      format: 'number',
-      rows: organizations.map((row) => ({
-        date: row.created_at,
-        value: 1,
-      })),
-    },
-    recent: organizations.slice(0, 4).map((row) => ({
-      id: row.id,
-      title: row.nama,
-      description: row.tipe.toUpperCase(),
-      date: row.created_at,
-      status: statusLabel(row.status, VERIFICATION_LABELS),
-      tone: statusTone(row.status, VERIFICATION_TONES),
-      href: '/admin/organisasi',
-    })),
-  };
-}
-
 async function loadSnapshot(
   profile: ProfileWithOrganization,
 ): Promise<DashboardSnapshot> {
   if (profile.role === 'warga') return loadWargaSnapshot(profile.id);
-  if (profile.role === 'admin') return loadAdminSnapshot();
 
   if (!profile.org_id) {
     throw new Error(
-      'Akun ini belum terhubung ke organisasi. Hubungi administrator UPCYCLE.',
+      'Akun ini belum terhubung ke organisasi. Hubungi petugas BSI UPCYCLE.',
     );
   }
 

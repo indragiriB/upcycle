@@ -10,10 +10,10 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
-import { useUpdateOrganizationDetails } from '@/hooks/useAdmin';
+import { useUpdateOrganizationDetails } from '@/hooks/useManagement';
 import { ORG_TYPE_LABELS } from '@/lib/roles';
 import { mapsUrl } from '@/lib/utils';
-import type { OrganizationAdminRecord } from '@/types/database';
+import type { ManagedOrganizationRecord } from '@/types/database';
 
 export function OrganizationDetailsDialog({
   open,
@@ -23,8 +23,8 @@ export function OrganizationDetailsDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  organization: OrganizationAdminRecord | null;
-  onSuccess?: (organization: OrganizationAdminRecord) => void;
+  organization: ManagedOrganizationRecord | null;
+  onSuccess?: (organization: ManagedOrganizationRecord) => void;
 }) {
   const mutation = useUpdateOrganizationDetails();
 

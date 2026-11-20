@@ -28,7 +28,8 @@ Jalankan **berurutan** di SQL Editor Supabase (atau lewat Supabase CLI):
 | 18 | `migrations/20261114000100_whatsapp_payment_proof.sql` | kolom bukti pembayaran, RPC konfirmasi, tabel & trigger `whatsapp_outbox`, bucket `payment-proofs` |
 | 19 | `migrations/20261114000200_marketplace_payment_status.sql` | nilai enum `menunggu_verifikasi` pada status pesanan produk |
 | 20 | `migrations/20261114000300_marketplace_payment_flow.sql` | tabel `payout_accounts`, RPC rekening/verifikasi, bukti transfer pesanan, alur tunai/COD, bucket `order-payment-proofs` |
-| 21 | `seed.sql` | data contoh dan akun demo |
+| 21 | `migrations/20261120000100_remove_admin_role.sql` | hapus peran admin dari profil & UI, BSU pemilik master sampah, BSI pemilik verifikasi/pengguna |
+| 22 | `seed.sql` | data contoh dan akun demo |
 
 > `seed.sql` hanya untuk database baru/kosong. Menjalankannya ulang dapat
 > menabrak constraint unik akun/auth.
@@ -36,7 +37,8 @@ Jalankan **berurutan** di SQL Editor Supabase (atau lewat Supabase CLI):
 > Migrasi 19 harus dijalankan **sebelum** migrasi 20. PostgreSQL tidak
 > mengizinkan nilai enum baru dipakai pada transaksi yang sama saat nilai itu
 > ditambahkan; kedua file dipisah agar aman dijalankan satu per satu di SQL
-> Editor.
+> Editor. Jalankan migrasi 21 **sebelum** `seed.sql` agar akun demo tidak
+> memakai peran admin yang sudah diblokir.
 
 ## Akun demo
 
@@ -44,7 +46,6 @@ Semua password: **`Upcycle123!`**
 
 | Email | Peran |
 | --- | --- |
-| `admin@upcycle.id` | admin |
 | `warga1@upcycle.id` | warga (Siti Aminah) |
 | `warga2@upcycle.id` | warga (Budi Santoso) |
 | `bsu1@upcycle.id` | petugas BSU Melati |
@@ -69,7 +70,9 @@ Organisasi contoh: **BSU Melati**, **BSU Kenanga**, **BSI Nusantara Hijau**,
   `v_active_waste_prices` atau `get_active_price()`.
 - **Buku kas** append-only. Tidak ada saldo tersimpan; saldo dihitung di
   `v_org_cash_balance`. Koreksi memakai RPC `correct_ledger_entry`.
-- **Role** tidak dapat diubah sendiri. Trigger + RLS hanya mengizinkan admin.
+- **Role** tidak dapat diubah sendiri. Trigger + RLS hanya mengizinkan petugas
+  BSI. Pendaftaran mandiri selalu menghasilkan `warga`; akun BSU/BSI disiapkan
+  manual lewat database oleh petugas BSI.
 - **Total** dihitung dan dibulatkan ke Rp100 di dalam RPC, lalu kas keluar
   dibuat otomatis di transaksi yang sama.
 - **Pesanan stok** memakai alokasi FIFO: `create_stock_order` mengunci dan
@@ -100,12 +103,18 @@ Organisasi contoh: **BSU Melati**, **BSU Kenanga**, **BSI Nusantara Hijau**,
   `handle_new_user` hanya membuat `warga`, dan kode aplikasi tidak memakai nilai
   lama. Nama kolom, nilai enum status/pengambilan, fungsi, dan RPC internal
   sudah diganti ke `industri` oleh migrasi 17.
-- **Master jenis sampah** dikelola admin lewat insert/update `waste_types`.
-  Jenis nonaktif tetap tersimpan untuk riwayat tetapi tidak muncul pada pilihan
-  baru.
-- **Verifikasi organisasi** memakai update langsung `organizations` oleh admin
-  (`status`, `verified_at`, `verified_by`). Alur setoran, stok, dan marketplace
-  mensyaratkan organisasi berstatus `verified`.
+- **Peran `admin` sudah dihapus dari aplikasi** (migrasi 21). Nilai enum tetap
+  ada agar tipe tidak perlu dibangun ulang, tetapi check constraint
+  `profiles_role_not_admin` menolak baris profil admin dan trigger validasi
+  memberi pesan yang jelas. Profil admin lama dikonversi menjadi `warga`.
+  Helper `is_admin()` dipertahankan namanya untuk policy lama, tetapi sekarang
+  berarti petugas BSI.
+- **Master jenis sampah** dikelola petugas BSU lewat insert/update
+  `waste_types`. Jenis nonaktif tetap tersimpan untuk riwayat tetapi tidak
+  muncul pada pilihan baru.
+- **Verifikasi organisasi** memakai update langsung `organizations` oleh
+  petugas BSI (`status`, `verified_at`, `verified_by`). Alur setoran, stok, dan
+  marketplace mensyaratkan organisasi berstatus `verified`.
 - RPC inti yang tersedia:
   - `complete_deposit_weighing(...)`
   - `send_deposit_to_bsi(...)`
@@ -225,23 +234,53 @@ Catatan perilaku:
 
 ## Alur Tahap 6 di aplikasi
 
-Tahap 6 tidak menambah migrasi. Admin memakai RLS yang sudah ada:
+Tahap 6 memakai RLS inti, lalu migrasi
+`20261120000100_remove_admin_role.sql` memindahkan kepemilikan fitur:
 
 | Aksi UI | Mekanisme | Batasan utama |
 | --- | --- | --- |
-| Admin melihat semua jenis sampah | select `waste_types` | policy select terbuka untuk semua authenticated; halaman harga/stok menyaring `aktif = true`, admin melihat semua |
-| Admin menambah/mengubah jenis sampah | insert/update `waste_types` | policy `waste_types_insert_admin` / `waste_types_update_admin` |
-| Admin melihat semua organisasi | select `organizations` | policy `organizations_select` mengizinkan admin melihat status apa pun |
-| Admin memverifikasi/menolak | update `organizations` | policy `organizations_update_admin`; menulis `status`, `verified_at`, `verified_by` |
+| BSU melihat semua jenis sampah | select `waste_types` | policy select terbuka untuk semua authenticated; halaman harga/stok menyaring `aktif = true`, halaman BSU melihat semua |
+| BSU menambah/mengubah jenis sampah | insert/update `waste_types` | policy `waste_types_insert_bsu` / `waste_types_update_bsu` memakai `get_my_role() = 'bsu'` |
+| BSI melihat semua organisasi | select `organizations` | policy `organizations_select` mengizinkan BSI (lewat `is_admin()`) melihat status apa pun |
+| BSI memverifikasi/menolak | update `organizations` | policy `organizations_update_bsi`; menulis `status`, `verified_at`, `verified_by` |
+| BSI mengelola pengguna | update `profiles` | policy `profiles_update_bsi`; trigger menolak perubahan peran oleh selain BSI dan menolak peran admin |
 
 Catatan perilaku:
 
 - Organisasi berstatus `verified` dapat dipakai pada alur setoran, stok BSI,
   dan marketplace. Menolak atau mencabut verifikasi menghentikan transaksi baru
   tanpa menghapus data lama.
-- Jenis sampah tidak dihapus dari UI; admin menonaktifkannya agar riwayat
+- Jenis sampah tidak dihapus dari UI; BSU menonaktifkannya agar riwayat
   setoran, harga, dan stok lama tetap valid.
-- Tidak ada service-role key di frontend; seluruh aksi admin tetap melalui RLS.
+- BSI tidak dapat menulis `waste_types`; BSU tidak dapat memverifikasi
+  organisasi atau mengubah peran pengguna.
+- Tidak ada service-role key di frontend; seluruh aksi pengelolaan tetap
+  melalui RLS.
+
+## Menyiapkan akun BSU/BSI secara manual
+
+Pendaftaran mandiri hanya membuat `warga`. Untuk akun petugas:
+
+1. Buat pengguna di **Supabase Dashboard → Authentication → Users → Add user**
+   (atau minta orang tersebut mendaftar lewat aplikasi).
+2. Jalankan di SQL Editor:
+
+   ```sql
+   -- Ganti UUID di bawah dengan id auth.users dan organizations yang sesuai.
+   update public.profiles
+   set role = 'bsu',
+       org_id = '20000000-0000-4000-8000-000000000001'
+   where id = '10000000-0000-4000-8000-000000000004';
+   ```
+
+   Untuk BSI, gunakan `role = 'bsi'` dan organisasi bertipe `bsi`. Untuk
+   industri, gunakan `role = 'industri'` dan organisasi bertipe `industri`.
+3. Minta pengguna logout lalu login ulang agar profil dan menu terbaru dimuat.
+
+SQL Editor berjalan sebagai pemilik database sehingga melewati pemeriksaan
+`auth.uid()` pada trigger perlindungan profil. Jangan membuka akses langsung
+`profiles.role`/`profiles.org_id` ke klien selain lewat halaman **Kelola
+pengguna** milik BSI.
 
 ## Alur pembayaran marketplace (migrasi 19–20)
 
@@ -255,7 +294,7 @@ enum `menunggu_verifikasi`. Migrasi
 | `save_payout_account(text, text, text)` | simpan/perbarui rekening milik sendiri atau organisasi |
 | `get_my_payout_account()` | rekening aktif milik pengguna/organisasi yang login |
 | `seller_payout_available(uuid, uuid)` | cek cepat saat checkout apakah transfer bisa dipilih |
-| `get_order_payout_account(uuid)` | rekening penjual untuk satu pesanan; hanya pembeli pesanan transfer aktif, penjual, staf org, atau admin |
+| `get_order_payout_account(uuid)` | rekening penjual untuk satu pesanan; hanya pembeli pesanan transfer aktif, penjual, staf org, atau BSI |
 | `submit_product_payment_proof(uuid, text)` | pembeli mengirim path bukti transfer; status → `menunggu_verifikasi` |
 | `verify_product_payment(uuid, boolean, text)` | penjual menerima/menolak bukti; kas organisasi dicatat saat diterima |
 | `product_orders.bukti_bayar_url`, `bukti_bayar_at` | path dan waktu bukti transfer diunggah |
@@ -278,11 +317,11 @@ Catatan:
   Penjual warga tidak memiliki buku kas karena `ledger_entries.org_id` wajib
   organisasi; pembayaran mereka hanya tercatat pada status/tanggal bayar
   pesanan.
-- `payout_accounts` memakai policy owner/org/admin. Pembeli tidak dapat
+- `payout_accounts` memakai policy owner/org/BSI. Pembeli tidak dapat
   membaca tabel mentah; akses hanya lewat `get_order_payout_account` yang
   dibatasi pada pesanan transfer miliknya.
 - Bucket `order-payment-proofs` hanya dapat dibaca pembeli, penjual, staf
-  organisasi penjual, dan admin; unggah hanya oleh pembeli pesanan tersebut.
+  organisasi penjual, dan BSI; unggah hanya oleh pembeli pesanan tersebut.
 
 ## Bukti pembayaran & antrean WhatsApp (migrasi 18)
 
@@ -302,14 +341,14 @@ Migrasi `20261114000100_whatsapp_payment_proof.sql` menambahkan:
 
 Catatan:
 
-- `whatsapp_outbox` hanya dapat dibaca admin. Penulisan dilakukan trigger
+- `whatsapp_outbox` hanya dapat dibaca BSI. Penulisan dilakukan trigger
   `SECURITY DEFINER`, sehingga klien tidak dapat memalsukan pesan.
 - Pengiriman dilakukan Edge Function `whatsapp-dispatch` memakai service role.
   Tanpa gateway, antrean tetap tersimpan dan tidak mengganggu aplikasi.
 - Retry maksimal 5 kali dengan jeda bertambah; setelah itu status menjadi
   `failed`.
 - Policy `payment-proofs` mengizinkan warga pemilik setoran, BSU tujuan, dan
-  admin membaca berkas. Unggah oleh warga/BSU, hapus oleh BSU/admin.
+  BSI membaca berkas. Unggah oleh warga/BSU, hapus oleh BSU/BSI.
 
 ## Cek setelah migrasi
 
@@ -394,15 +433,22 @@ where table_schema = 'public' and table_name = 'product_orders'
     'pembayaran_ditolak_at', 'alasan_bayar_ditolak'
   );
 
--- Master jenis sampah & organisasi untuk admin
+-- Master jenis sampah & organisasi untuk BSU/BSI
 select count(*) as jenis_sampah from public.waste_types;
 select status, count(*) from public.organizations group by status order by status;
+
+-- Migrasi 21: tidak boleh ada profil admin dan constraint harus aktif
+select count(*) as profil_admin from public.profiles where role = 'admin';
+select pg_get_constraintdef(oid) as definisi
+from pg_constraint
+where conname = 'profiles_role_not_admin';
+select public.is_admin() as sesi_bsi; -- true hanya untuk sesi petugas BSI
 ```
 
 Uji RLS dan alur penuh memerlukan sesi login. Aplikasi Tahap 2–6 sudah
 menyediakan login, dashboard, alur setoran, alur pesanan stok, marketplace
-produk, serta halaman admin. Masuk sebagai warga lalu BSU/BSI/industri/admin
-untuk memastikan:
+produk, serta halaman pengelolaan BSU/BSI. Masuk sebagai warga lalu
+BSU/BSI/industri untuk memastikan:
 
 1. Warga dapat membuat setoran, mengunggah foto, melihat riwayat, dan
    mengonfirmasi hasil timbang hanya untuk setorannya sendiri.
@@ -429,16 +475,19 @@ untuk memastikan:
     verifikasi penjual, tunai baru tercatat saat pesanan selesai. Kas masuk
     `penjualan_produk` hanya ditulis untuk penjual yang memiliki organisasi.
     Pembatalan setelah dibayar menulis `koreksi`.
-13. Rekening penerimaan hanya terbaca pemilik/org/admin, dan pembeli hanya
+13. Rekening penerimaan hanya terbaca pemilik/org/BSI, dan pembeli hanya
     dapat mengambil rekening lewat `get_order_payout_account` untuk pesanan
     transfer aktif miliknya.
 14. Warga hanya melihat pesanan miliknya; penjual/org penjual hanya melihat
     pesanan masuknya. Warga lain tidak dapat membaca pesanan tersebut.
-15. Non-admin tidak dapat mengubah `waste_types` atau status `organizations`;
-    admin dapat memverifikasi/menolak organisasi dan mengelola master sampah.
+15. Hanya BSU yang dapat mengubah `waste_types`; hanya BSI yang dapat
+    memverifikasi/menolak organisasi dan mengelola peran pengguna. Peran admin
+    ditolak oleh check constraint dan trigger.
 16. Nilai enum lama `pembeli`/`pengepul` tidak lagi dipakai baris profil atau
     organisasi mana pun; registrasi baru selalu menghasilkan `warga`. Nama
     internal lain sudah memakai `industri` (lihat migrasi 17).
+17. Akun baru hasil sign-up selalu `warga`. Akun BSU/BSI yang disiapkan manual
+    lewat SQL dapat langsung memakai menu sesuai peran setelah login ulang.
 
 ## Catatan
 

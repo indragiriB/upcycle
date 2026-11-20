@@ -70,4 +70,4 @@ select cron.schedule(
 - Pesan yang gagal dijadwalkan ulang setelah `attempts × 1 menit`.
 - Setelah 5 percobaan, status menjadi `failed` dan `last_error` menyimpan
   pesan kesalahan terakhir.
-- Admin dapat membaca `whatsapp_outbox` untuk memantau status.
+- Petugas BSI dapat membaca `whatsapp_outbox` untuk memantau status.

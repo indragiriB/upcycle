@@ -16,17 +16,6 @@ insert into auth.users (
 values
   (
     '00000000-0000-0000-0000-000000000000',
-    '10000000-0000-4000-8000-000000000001',
-    'authenticated', 'authenticated', 'admin@upcycle.id',
-    extensions.crypt('Upcycle123!', extensions.gen_salt('bf')),
-    now(),
-    '{"provider":"email","providers":["email"]}'::jsonb,
-    '{"nama":"Administrator UPCYCLE"}'::jsonb,
-    now(), now(),
-    '', '', '', '', ''
-  ),
-  (
-    '00000000-0000-0000-0000-000000000000',
     '10000000-0000-4000-8000-000000000002',
     'authenticated', 'authenticated', 'warga1@upcycle.id',
     extensions.crypt('Upcycle123!', extensions.gen_salt('bf')),
@@ -110,7 +99,7 @@ select
   now(), now(), now()
 from auth.users u
 where u.email in (
-  'admin@upcycle.id', 'warga1@upcycle.id', 'warga2@upcycle.id',
+  'warga1@upcycle.id', 'warga2@upcycle.id',
   'bsu1@upcycle.id', 'bsu2@upcycle.id', 'bsi@upcycle.id',
   'industri@upcycle.id'
 );
@@ -118,7 +107,7 @@ where u.email in (
 -- ----------------------------------------------------------------------------
 -- Organisasi (semua sudah terverifikasi agar bisa langsung diuji)
 -- Nomor telepon sengaja palsu (0812-0000-xxxx) agar tidak menunjuk ke
--- WhatsApp orang sungguhan.
+-- WhatsApp orang sungguhan. verified_by memakai akun BSI.
 -- ----------------------------------------------------------------------------
 insert into public.organizations (
   id, tipe, nama, slug, alamat, kota, provinsi, telepon, email,
@@ -130,37 +119,34 @@ values
     'bsu-melati', 'Jl. Melati Raya No. 12, Kel. Cipete Utara', 'Jakarta Selatan',
     'DKI Jakarta', '081200000001', 'bsu1@upcycle.id',
     -6.244100, 106.800200, 'verified', now(),
-    '10000000-0000-4000-8000-000000000001'
+    '10000000-0000-4000-8000-000000000006'
   ),
   (
     '20000000-0000-4000-8000-000000000002', 'bsu', 'BSU Kenanga',
     'bsu-kenanga', 'Jl. Kenanga No. 8, Kel. Pondok Labu', 'Jakarta Selatan',
     'DKI Jakarta', '081200000002', 'bsu2@upcycle.id',
     -6.258300, 106.794800, 'verified', now(),
-    '10000000-0000-4000-8000-000000000001'
+    '10000000-0000-4000-8000-000000000006'
   ),
   (
     '20000000-0000-4000-8000-000000000003', 'bsi', 'BSI Nusantara Hijau',
     'bsi-nusantara-hijau', 'Jl. Lingkar Selatan No. 45', 'Jakarta Selatan',
     'DKI Jakarta', '081200000003', 'bsi@upcycle.id',
     -6.233500, 106.807500, 'verified', now(),
-    '10000000-0000-4000-8000-000000000001'
+    '10000000-0000-4000-8000-000000000006'
   ),
   (
     '20000000-0000-4000-8000-000000000004', 'industri', 'CV Jaya Daur Ulang',
     'cv-jaya-daur-ulang', 'Jl. Industri Raya No. 27', 'Jakarta Timur',
     'DKI Jakarta', '081200000004', 'industri@upcycle.id',
     -6.224600, 106.841200, 'verified', now(),
-    '10000000-0000-4000-8000-000000000001'
+    '10000000-0000-4000-8000-000000000006'
   );
 
 -- ----------------------------------------------------------------------------
--- Penetapan peran oleh admin (di produksi hanya admin yang boleh melakukannya)
+-- Penetapan peran oleh petugas BSI (di produksi akun mitra disiapkan manual
+-- lewat database; UI hanya mengubah peran akun yang sudah terdaftar)
 -- ----------------------------------------------------------------------------
-update public.profiles
-set role = 'admin', org_id = null
-where id = '10000000-0000-4000-8000-000000000001';
-
 update public.profiles
 set role = 'bsu', org_id = '20000000-0000-4000-8000-000000000001'
 where id = '10000000-0000-4000-8000-000000000004';

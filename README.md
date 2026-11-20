@@ -1,7 +1,7 @@
 # UPCYCLE
 
-Platform bank sampah dan commerce guna ulang untuk warga, BSU, BSI, industri,
-dan admin.
+Platform bank sampah dan commerce guna ulang untuk warga, BSU, BSI, dan
+industri.
 
 Aplikasi dibangun bertahap. Seluruh enam tahap sudah selesai: **Tahap 1
 (database + RLS)**, **Tahap 2 (fondasi frontend, autentikasi, profil, layout,
@@ -30,8 +30,8 @@ sampah & verifikasi organisasi)**.
   organisasi.
 - Layout responsif: navbar desktop dengan icon pill, popover notifikasi, menu
   profil, dan bottom tab mobile.
-- Navigasi serta proteksi rute sesuai peran (`warga`, `bsu`, `bsi`, `industri`,
-  `admin`).
+- Navigasi serta proteksi rute sesuai peran (`warga`, `bsu`, `bsi`,
+  `industri`).
 - Dashboard berbasis data Supabase:
   - peta gelap Esri Dark Gray Canvas dengan pin putih/hijau;
   - pencarian, urutan terdekat/nama/terbaru, zoom, lokasi saya, dan fullscreen;
@@ -140,7 +140,7 @@ sampah & verifikasi organisasi)**.
     pesanan selesai dan pembayaran tercatat.
   - Rekening disimpan pada `payout_accounts`: rekening pribadi untuk penjual
     warga, rekening organisasi untuk penjual industri. Rekening hanya dapat
-    dibaca pemilik, staf organisasi, admin, dan pembeli pesanan transfer terkait
+    dibaca pemilik, staf organisasi, BSI, dan pembeli pesanan transfer terkait
     melalui RPC.
   - UPCYCLE tidak menahan dana (tanpa escrow). Aplikasi hanya mencatat metode,
     bukti, dan verifikasi penjual.
@@ -164,13 +164,13 @@ sampah & verifikasi organisasi)**.
 
 ## Yang sudah tersedia di Tahap 6
 
-- **Admin — master jenis sampah** (`/admin/jenis-sampah`)
+- **BSU — master jenis sampah** (`/bsu/jenis-sampah`)
   - Tambah/ubah jenis sampah dengan nama, kode unik, kategori, deskripsi,
     satuan, ikon, dan warna penanda.
   - Aktif/nonaktifkan jenis sampah. Jenis nonaktif tidak muncul pada pilihan
     baru tetapi tetap tersedia untuk riwayat transaksi lama.
   - Pencarian, filter status, kartu statistik, serta empty/loading/error state.
-- **Admin — verifikasi organisasi** (`/admin/organisasi`)
+- **BSI — verifikasi organisasi** (`/bsi/organisasi`)
   - Daftar BSU, BSI, dan industri dengan filter status/tipe dan pencarian.
   - Tinjau alamat, kontak, titik lokasi, dan tanggal pendaftaran.
   - Verifikasi, tolak, atau cabut verifikasi. Verifikasi mencatat `verified_at`
@@ -179,15 +179,16 @@ sampah & verifikasi organisasi)**.
   - **Ubah data** organisasi untuk memperbaiki nama, nomor WhatsApp, email,
     alamat, kota/provinsi, serta koordinat lintang/bujur. Berguna untuk
     merapikan data demo atau kontak yang salah.
-  - Aksi memakai policy RLS admin yang sudah ada, tanpa service-role key di
-    frontend.
-- **Admin — kelola pengguna** (`/admin/pengguna`)
+  - Aksi memakai policy RLS BSI, tanpa service-role key di frontend.
+- **BSI — kelola pengguna** (`/bsi/pengguna`)
   - Daftar akun yang sudah mendaftar dengan pencarian dan filter peran.
-  - Naikkan peran akun menjadi `bsu`, `bsi`, `industri`, atau `admin`, lalu
-    hubungkan ke organisasi yang sesuai (BSU/BSI/industri).
-  - Peran `warga` dan `admin` otomatis dilepas dari organisasi usaha.
-  - Akun admin sendiri tidak dapat diubah dari halaman ini agar akses admin
+  - Atur peran akun menjadi `bsu`, `bsi`, atau `industri`, lalu hubungkan ke
+    organisasi yang sesuai (BSU/BSI/industri). Pendaftaran baru selalu warga.
+  - Peran `warga` otomatis dilepas dari organisasi usaha.
+  - Akun BSI sendiri tidak dapat diubah dari halaman ini agar akses pengelolaan
     tidak hilang. Perubahan langsung berlaku setelah pengguna memuat ulang.
+- **Akun petugas BSU/BSI** disiapkan manual oleh petugas BSI lewat database.
+  Setiap pendaftaran mandiri otomatis menjadi **warga**.
 
 ## Menjalankan proyek
 
@@ -241,7 +242,8 @@ Buka SQL Editor Supabase lalu jalankan file berikut **sesuai urutan nama**:
 18. `supabase/migrations/20261114000100_whatsapp_payment_proof.sql`
 19. `supabase/migrations/20261114000200_marketplace_payment_status.sql`
 20. `supabase/migrations/20261114000300_marketplace_payment_flow.sql`
-21. `supabase/seed.sql` (khusus database baru)
+21. `supabase/migrations/20261120000100_remove_admin_role.sql`
+22. `supabase/seed.sql` (khusus database baru)
 
 > Tiga migrasi `20261114...` **wajib** diterapkan sebelum memakai bukti
 > pembayaran, antrean WhatsApp, dan alur pembayaran marketplace yang baru.
@@ -251,6 +253,11 @@ Buka SQL Editor Supabase lalu jalankan file berikut **sesuai urutan nama**:
 > ditambahkan. Tanpa migrasi ini, unggah bukti dan rekening penerimaan akan
 > gagal dengan pesan yang memandu. Notifikasi dalam aplikasi tetap berjalan
 > seperti biasa.
+>
+> Migrasi 21 **wajib** dijalankan sebelum `seed.sql` pada database baru. Pada
+> database yang sudah berjalan, migrasi ini mengubah profil admin lama menjadi
+> warga, memblokir peran admin, memindahkan master jenis sampah ke BSU, dan
+> menjadikan BSI pengelola verifikasi/pengguna.
 
 Detail database, akun demo, dan keputusan RLS ada di
 [`supabase/README.md`](supabase/README.md).
@@ -363,7 +370,6 @@ Semua password: `Upcycle123!`
 
 | Email | Peran |
 | --- | --- |
-| `admin@upcycle.id` | admin |
 | `warga1@upcycle.id` | warga |
 | `warga2@upcycle.id` | warga |
 | `bsu1@upcycle.id` | petugas BSU Melati |
@@ -382,17 +388,16 @@ kredensial seed; bila password akun diubah di Supabase, isinya tidak akan cocok.
 | Peran | Menu utama |
 | --- | --- |
 | warga | Beranda, Setor (berisi tab Setor baru, Riwayat, Harga BSU), Market (berisi tab Jelajahi, Produk saya, Pesanan), Akun |
-| bsu | Dashboard, Antrean setoran, Jemput, Harga, Buku kas |
-| bsi | Dashboard, Data masuk, Stok, Pesanan, Buku kas |
+| bsu | Dashboard, Antrean setoran, Jemput, Jenis sampah, Harga, Buku kas |
+| bsi | Dashboard, Data masuk, Stok, Pesanan, Buku kas, Verifikasi, Pengguna |
 | industri | Dashboard, Stok BSI, Pesanan, Produk, Marketplace, Buku kas |
-| admin | Dashboard, Jenis sampah, Verifikasi, Pengguna |
 
 Semua rute selain halaman publik dilindungi. Marketplace dapat dibuka semua
 peran yang login, sedangkan pengelolaan produk, pesanan warga, master jenis
-sampah, verifikasi organisasi, dan pengelolaan pengguna dibatasi sesuai peran
-masing-masing (`ROUTE_ROLES` di `src/config/navigation.ts`). Rute lama
-`/pembeli/katalog` dialihkan ke `/marketplace`, dan `/pembeli/pesanan` ke
-`/warga/pesanan`.
+sampah BSU, verifikasi organisasi BSI, dan pengelolaan pengguna BSI dibatasi
+sesuai peran masing-masing (`ROUTE_ROLES` di `src/config/navigation.ts`). Rute
+lama `/pembeli/katalog` dialihkan ke `/marketplace`, `/pembeli/pesanan` ke
+`/warga/pesanan`, dan rute `/admin/*` ke halaman BSU/BSI yang baru.
 
 ## Struktur singkat
 
@@ -400,8 +405,8 @@ masing-masing (`ROUTE_ROLES` di `src/config/navigation.ts`). Rute lama
 src/
   auth/            provider sesi + profil
   components/
-    admin/         dialog jenis sampah, verifikasi organisasi, ubah data
-                   organisasi, dan atur peran pengguna
+    manage/        dialog jenis sampah BSU, verifikasi organisasi BSI, ubah
+                   data organisasi, dan atur peran pengguna
     cash/          dialog biaya operasional & koreksi kas
     dashboard/     peta, grafik, statistik, aktivitas, mitra
     deposits/      kartu setoran, dialog jadwal/timbang, rincian item
@@ -413,17 +418,17 @@ src/
                    avatar, empty state, page header
   config/          navigasi per peran
   hooks/           dashboard, organisasi, notifikasi, setoran, harga, kas,
-                   stok/data BSI, pesanan stok, produk marketplace, admin
+                   stok/data BSI, pesanan stok, produk marketplace, pengelolaan
   lib/             Supabase client, util, geo, status, helper setoran,
                    storage avatar/produk/setoran
   pages/
     auth/          login, daftar, lupa/reset password
     warga/         form setor, harga BSU, riwayat setoran
-    bsu/           antrean, jadwal jemput, harga, buku kas
-    bsi/           data masuk, detail & publikasi, stok + harga jual, pesanan
+    bsu/           antrean, jadwal jemput, harga, buku kas, jenis sampah
+    bsi/           data masuk, detail & publikasi, stok + harga jual, pesanan,
+                   verifikasi organisasi, kelola pengguna
     industri/      katalog stok, pesanan
     products/      katalog marketplace, pesanan warga, kelola produk penjual
-    admin/         master jenis sampah, verifikasi organisasi, kelola pengguna
     deposits/      halaman detail setoran bersama warga/BSU
     ...            dashboard, profil, setup, 404
   routes/          guard sesi, guard peran, redirect root
@@ -438,7 +443,7 @@ supabase/
 - Semua tabel memakai RLS. Anon tidak mendapat akses tabel.
 - BSI tidak dapat membaca baris mentah `deposits`; hanya view aman
   `v_bsi_incoming_deposits` tanpa WA, alamat, koordinat, atau foto.
-- Peran dan `org_id` dikunci trigger; hanya admin yang bisa mengubah.
+- Peran dan `org_id` dikunci trigger; hanya petugas BSI yang bisa mengubah.
 - Harga dan buku kas append-only. Saldo organisasi dihitung dari view.
 - Bucket `avatars` dan `product-images` publik untuk dibaca, tetapi penulisan
   dibatasi folder milik pengguna. Bucket `deposit-photos` privat.
@@ -451,9 +456,9 @@ supabase/
    urutan peta berjalan, serta kartu statistik kosong tampil rapi.
 4. Buka menu profil → ubah nama, unggah avatar, lalu muat ulang halaman.
 5. Coba “Lupa password” dan pastikan email reset mengarah ke halaman atur ulang.
-6. Logout, login sebagai `bsu1`, `bsi`, `industri`, dan `admin`.
+6. Logout, login sebagai `bsu1`, `bsi`, dan `industri`.
    Pastikan menu serta dashboard berubah sesuai peran.
-7. Buka URL rute peran lain secara manual (mis. `/admin/organisasi` sebagai
+7. Buka URL rute peran lain secara manual (mis. `/bsi/organisasi` sebagai
    warga) → harus dialihkan ke dashboard.
 8. Perkecil layar ke ukuran mobile → bottom tab, kartu bertumpuk, peta, dan
    form tetap nyaman dipakai.
@@ -567,19 +572,20 @@ supabase/
     untuk pesanan transfer yang sudah dibayar atau pesanan tunai.
 11. Sebagai penjual industri, batalkan satu pesanan yang sudah dibayar sebelum
     dikirim. Pastikan stok kembali dan kas keluar `koreksi` tercatat.
-12. Buka `/warga/produk` atau `/admin/jenis-sampah` sebagai pengguna non-warga
+12. Buka `/warga/produk` atau `/bsu/jenis-sampah` sebagai pengguna non-warga
     yang tidak berhak → harus dialihkan ke dashboard. `/marketplace` harus tetap
     bisa dibuka semua peran, tetapi tombol beli hanya muncul untuk warga.
 13. Jalankan `npm run typecheck` dan `npm run build` → keduanya harus lulus.
 
 ## Uji Tahap 6
 
-1. Login sebagai `admin@upcycle.id`, buka **Jenis sampah**.
+1. Login sebagai `bsu1@upcycle.id`, buka **Jenis sampah**.
 2. Tambah jenis sampah baru, lalu ubah nama/kategori/warna/ikonnya. Pastikan
    jenis baru muncul pada pilihan harga BSU/BSI.
 3. Nonaktifkan jenis tersebut → jenis hilang dari pilihan baru, tetapi data
    transaksi lama tetap aman. Aktifkan kembali.
-4. Buka **Verifikasi**. Coba pencarian dan filter status/tipe.
+4. Login sebagai `bsi@upcycle.id`, buka **Verifikasi**. Coba pencarian dan
+   filter status/tipe.
 5. Klik **Ubah data** pada satu organisasi, ganti nomor WhatsApp/koordinat, lalu
    simpan. Pastikan kartu organisasi, tautan WhatsApp, dan titik peta memakai
    data baru.
@@ -591,9 +597,16 @@ supabase/
    **Petugas BSU** dan hubungkan ke **BSU Melati**. Login ulang sebagai akun itu
    → menu BSU harus muncul. Kembalikan perannya ke **Warga** setelah uji.
 9. Pastikan akun sendiri tidak bisa diubah perannya dari halaman **Pengguna**.
-10. Buka `/admin/organisasi` atau `/admin/pengguna` sebagai warga atau industri →
-    harus dialihkan ke dashboard.
-11. Jalankan `npm run typecheck` dan `npm run build` → keduanya harus lulus.
+   Pastikan pilihan peran tidak lagi memuat **Admin**.
+10. Buka `/bsi/organisasi` atau `/bsi/pengguna` sebagai warga atau industri →
+    harus dialihkan ke dashboard. Buka `/bsu/jenis-sampah` sebagai BSI → juga
+    dialihkan.
+11. Daftarkan akun baru lewat `/daftar` → profil harus otomatis berperan
+    **warga** dan langsung bisa membuat setoran.
+12. Siapkan akun BSU/BSI manual lewat SQL Editor (lihat
+    [`supabase/README.md`](supabase/README.md)), lalu login → menu peran baru
+    harus muncul.
+13. Jalankan `npm run typecheck` dan `npm run build` → keduanya harus lulus.
 
 ## Pembaruan produksi: PWA, offline, WhatsApp, dan monitoring
 
@@ -679,7 +692,7 @@ supabase/
   kas BSI & industri
 - ✅ Tahap 5 — marketplace barang bekas & produk upcycle, pesanan warga, kas
   penjualan produk
-- ✅ Tahap 6 — admin master jenis sampah & verifikasi organisasi
+- ✅ Tahap 6 — master jenis sampah BSU & verifikasi organisasi/pengguna BSI
 
 ## Troubleshooting
 
@@ -717,8 +730,9 @@ supabase/
 - **Foto produk gagal diunggah** — jalankan
   `20261106000900_storage.sql`; bucket publik `product-images` harus ada dan
   penulisan hanya di folder `{user_id}/`.
-- **Admin gagal mengubah status organisasi** — pastikan akun berperan `admin`
-  dan policy `organizations_update_admin` sudah diterapkan.
+- **Petugas BSI gagal memverifikasi organisasi** — pastikan akun berperan `bsi`
+  dan policy `organizations_update_bsi` sudah diterapkan (migrasi 21). Akun
+  `admin` lama otomatis dikonversi menjadi `warga`.
 - **Bukti pembayaran gagal diunggah** — terapkan
   `20261114000100_whatsapp_payment_proof.sql`; bucket privat `payment-proofs`
   dan RPC `set_deposit_payment_proof`/`confirm_payment_received` dibuat oleh

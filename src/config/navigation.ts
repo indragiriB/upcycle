@@ -24,6 +24,8 @@ export interface AppNavItem {
   icon: LucideIcon;
   end?: boolean;
   hidden?: boolean;
+  /** Disembunyikan dari bottom nav mobile agar tetap maksimal lima tab. */
+  bottomHidden?: boolean;
 }
 
 export interface PrimaryAction {
@@ -32,7 +34,7 @@ export interface PrimaryAction {
   icon: LucideIcon;
 }
 
-const ALL_ROLES: AppRole[] = ['warga', 'bsu', 'bsi', 'industri', 'admin'];
+const ALL_ROLES: AppRole[] = ['warga', 'bsu', 'bsi', 'industri'];
 
 /**
  * Navigasi utama sengaja dibuat sesingkat mungkin. Halaman pendukung
@@ -50,6 +52,7 @@ export const NAVIGATION: Record<AppRole, AppNavItem[]> = {
     { label: 'Dashboard', shortLabel: 'Beranda', to: '/dashboard', icon: LayoutGrid, end: true },
     { label: 'Antrean setoran', shortLabel: 'Setoran', to: '/bsu/setoran', icon: Inbox },
     { label: 'Jemput', shortLabel: 'Jemput', to: '/bsu/jemput', icon: MapPin },
+    { label: 'Jenis sampah', shortLabel: 'Sampah', to: '/bsu/jenis-sampah', icon: Recycle },
     { label: 'Harga', shortLabel: 'Harga', to: '/bsu/harga', icon: Tags },
     { label: 'Buku kas', shortLabel: 'Kas', to: '/bsu/kas', icon: Wallet },
   ],
@@ -59,6 +62,20 @@ export const NAVIGATION: Record<AppRole, AppNavItem[]> = {
     { label: 'Stok', shortLabel: 'Stok', to: '/bsi/stok', icon: Warehouse },
     { label: 'Pesanan', shortLabel: 'Pesanan', to: '/bsi/pesanan', icon: ClipboardList },
     { label: 'Buku kas', shortLabel: 'Kas', to: '/bsi/kas', icon: Wallet },
+    {
+      label: 'Verifikasi organisasi',
+      shortLabel: 'Verifikasi',
+      to: '/bsi/organisasi',
+      icon: BadgeCheck,
+      bottomHidden: true,
+    },
+    {
+      label: 'Kelola pengguna',
+      shortLabel: 'Pengguna',
+      to: '/bsi/pengguna',
+      icon: Users,
+      bottomHidden: true,
+    },
   ],
   industri: [
     { label: 'Dashboard', shortLabel: 'Beranda', to: '/dashboard', icon: LayoutGrid, end: true },
@@ -67,12 +84,6 @@ export const NAVIGATION: Record<AppRole, AppNavItem[]> = {
     { label: 'Produk', shortLabel: 'Produk', to: '/industri/produk', icon: Package },
     { label: 'Marketplace', shortLabel: 'Market', to: '/marketplace', icon: Store },
     { label: 'Buku kas', shortLabel: 'Kas', to: '/industri/kas', icon: Wallet },
-  ],
-  admin: [
-    { label: 'Dashboard', shortLabel: 'Beranda', to: '/dashboard', icon: LayoutGrid, end: true },
-    { label: 'Jenis sampah', shortLabel: 'Sampah', to: '/admin/jenis-sampah', icon: Recycle },
-    { label: 'Verifikasi', shortLabel: 'Verifikasi', to: '/admin/organisasi', icon: BadgeCheck },
-    { label: 'Pengguna', shortLabel: 'Pengguna', to: '/admin/pengguna', icon: Users },
   ],
 };
 
@@ -95,17 +106,17 @@ export const ROUTE_ROLES: Record<string, AppRole[]> = {
   '/bsu/jemput': ['bsu'],
   '/bsu/harga': ['bsu'],
   '/bsu/kas': ['bsu'],
+  '/bsu/jenis-sampah': ['bsu'],
   '/bsi/setoran': ['bsi'],
   '/bsi/stok': ['bsi'],
   '/bsi/pesanan': ['bsi'],
   '/bsi/kas': ['bsi'],
+  '/bsi/organisasi': ['bsi'],
+  '/bsi/pengguna': ['bsi'],
   '/industri/stok': ['industri'],
   '/industri/pesanan': ['industri'],
   '/industri/kas': ['industri'],
   '/industri/produk': ['industri'],
-  '/admin/jenis-sampah': ['admin'],
-  '/admin/organisasi': ['admin'],
-  '/admin/pengguna': ['admin'],
 };
 
 export const PRIMARY_ACTIONS: Record<AppRole, PrimaryAction> = {
@@ -113,7 +124,6 @@ export const PRIMARY_ACTIONS: Record<AppRole, PrimaryAction> = {
   bsu: { label: 'Buka antrean', to: '/bsu/setoran', icon: Inbox },
   bsi: { label: 'Lihat data masuk', to: '/bsi/setoran', icon: Inbox },
   industri: { label: 'Jelajahi stok', to: '/industri/stok', icon: Warehouse },
-  admin: { label: 'Verifikasi organisasi', to: '/admin/organisasi', icon: BadgeCheck },
 };
 
 /** Tujuan tombol "Lihat semua" pada kartu aktivitas terbaru. */
@@ -122,7 +132,6 @@ export const ACTIVITY_LINKS: Record<AppRole, PrimaryAction> = {
   bsu: { label: 'Antrean setoran', to: '/bsu/setoran', icon: Inbox },
   bsi: { label: 'Data masuk', to: '/bsi/setoran', icon: Inbox },
   industri: { label: 'Pesanan', to: '/industri/pesanan', icon: ClipboardList },
-  admin: { label: 'Verifikasi organisasi', to: '/admin/organisasi', icon: BadgeCheck },
 };
 
 export function getAllowedRolesForPath(path: string): AppRole[] {

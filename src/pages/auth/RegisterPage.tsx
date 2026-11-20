@@ -163,7 +163,7 @@ export function RegisterPage() {
   return (
     <AuthLayout
       title="Buat akun UPCYCLE"
-      description="Buat akun warga untuk setor sampah, belanja, dan berjualan di marketplace. Peran mitra ditetapkan admin setelah verifikasi."
+      description="Buat akun warga untuk setor sampah, belanja, dan berjualan di marketplace. Setiap pendaftaran otomatis menjadi warga."
       footer={
         <>
           Sudah punya akun?{' '}
@@ -251,8 +251,8 @@ export function RegisterPage() {
         <div className="flex items-start gap-2.5 rounded-2xl bg-[#f5f7f3] px-4 py-3 text-[11px] leading-5 text-muted">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
           <p>
-            Akun BSU, BSI, dan industri hanya dibuat oleh admin melalui proses
-            verifikasi organisasi.
+            Setiap pendaftaran otomatis menjadi akun warga. Akun BSU dan BSI
+            disiapkan manual oleh petugas BSI melalui database.
           </p>
         </div>
 

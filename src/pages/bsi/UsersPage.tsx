@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/auth/AuthProvider';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { useAdminProfiles } from '@/hooks/useAdmin';
+import { useManagedProfiles } from '@/hooks/useManagement';
 import { ROLE_LABELS, ROLE_SHORT_LABELS } from '@/lib/roles';
 import { formatDateShort } from '@/lib/utils';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -23,8 +23,8 @@ import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { StatCard, StatCardSkeleton } from '@/components/dashboard/StatCard';
-import { UserAccessDialog } from '@/components/admin/UserAccessDialog';
-import type { AdminProfileRecord, AppRole, DashboardStat } from '@/types/database';
+import { UserAccessDialog } from '@/components/manage/UserAccessDialog';
+import type { ManagedProfileRecord, AppRole, DashboardStat } from '@/types/database';
 
 type RoleFilter = AppRole | 'semua';
 
@@ -34,7 +34,6 @@ const ROLE_FILTERS: Array<{ key: RoleFilter; label: string }> = [
   { key: 'bsu', label: 'BSU' },
   { key: 'bsi', label: 'BSI' },
   { key: 'industri', label: 'Industri' },
-  { key: 'admin', label: 'Admin' },
 ];
 
 const ROLE_TONES: Record<AppRole, 'green' | 'neutral' | 'amber' | 'red' | 'dark'> = {
@@ -42,18 +41,17 @@ const ROLE_TONES: Record<AppRole, 'green' | 'neutral' | 'amber' | 'red' | 'dark'
   bsu: 'green',
   bsi: 'green',
   industri: 'amber',
-  admin: 'dark',
 };
 
 export function UsersPage() {
   const { profile } = useAuth();
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('semua');
-  const [editing, setEditing] = useState<AdminProfileRecord | null>(null);
+  const [editing, setEditing] = useState<ManagedProfileRecord | null>(null);
 
   usePageTitle('Kelola pengguna');
 
-  const usersQuery = useAdminProfiles();
+  const usersQuery = useManagedProfiles();
   const users = usersQuery.data ?? [];
 
   const [notice, setNotice] = useState<{
@@ -87,18 +85,18 @@ export function UsersPage() {
         hint: 'Penyetor sampah',
       },
       {
-        key: 'mitra',
-        label: 'Petugas & mitra',
-        value: count('bsu') + count('bsi') + count('industri'),
+        key: 'petugas',
+        label: 'Petugas BSU & BSI',
+        value: count('bsu') + count('bsi'),
         format: 'number',
-        hint: 'BSU, BSI, industri',
+        hint: 'Pengelola organisasi',
       },
       {
-        key: 'admin',
-        label: 'Administrator',
-        value: count('admin'),
+        key: 'industri',
+        label: 'Industri',
+        value: count('industri'),
         format: 'number',
-        hint: 'Pengelola sistem',
+        hint: 'Mitra daur ulang',
       },
     ];
   }, [users]);
@@ -117,9 +115,9 @@ export function UsersPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 pb-4">
       <PageHeader
-        eyebrow="Admin & pengguna"
+        eyebrow="Kelola pengguna BSI"
         title="Kelola pengguna"
-        description="Naikkan peran akun yang sudah mendaftar menjadi petugas BSU, BSI, industri, atau admin. Warga tidak perlu mendaftar ulang."
+        description="Atur peran akun yang sudah mendaftar dan hubungkan ke organisasi yang sesuai. Akun baru selalu dibuat sebagai warga."
         backTo="/dashboard"
         backLabel="Kembali ke dashboard"
       />

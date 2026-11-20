@@ -21,7 +21,6 @@ const DEMO_ACCOUNTS = [
   { label: 'BSU', email: 'bsu1@upcycle.id' },
   { label: 'BSI', email: 'bsi@upcycle.id' },
   { label: 'Industri', email: 'industri@upcycle.id' },
-  { label: 'Admin', email: 'admin@upcycle.id' },
 ];
 
 const DEMO_PASSWORD = 'Upcycle123!';

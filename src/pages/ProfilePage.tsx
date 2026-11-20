@@ -52,7 +52,6 @@ const ROLE_ICONS: Record<AppRole, LucideIcon> = {
   bsu: Building2,
   bsi: Building2,
   industri: Package,
-  admin: ShieldCheck,
 };
 
 const ORG_ICONS: Record<OrganizationType, LucideIcon> = {
@@ -787,7 +786,7 @@ export function ProfilePage() {
             ) : (
               <p className="mt-3 border-t border-black/[0.06] pt-3 text-[10px] leading-4 text-muted">
                 Akun ini tidak terhubung ke organisasi usaha. Peran mitra
-                hanya dapat ditetapkan oleh admin.
+                hanya dapat ditetapkan oleh petugas BSI.
               </p>
             )}
           </Card>
@@ -843,8 +842,8 @@ export function ProfilePage() {
             </dl>
 
             <p className="mt-2 text-[10px] leading-4 text-muted">
-              Peran dan organisasi hanya dapat diubah oleh admin UPCYCLE untuk
-              menjaga keamanan data.
+              Peran dan organisasi hanya dapat diubah oleh petugas BSI UPCYCLE
+              untuk menjaga keamanan data.
             </p>
 
             <Link

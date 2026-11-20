@@ -21,9 +21,9 @@ import {
 } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import {
-  useAdminWasteTypes,
+  useManagedWasteTypes,
   useUpdateWasteType,
-} from '@/hooks/useAdmin';
+} from '@/hooks/useManagement';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -32,7 +32,7 @@ import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { StatCard, StatCardSkeleton } from '@/components/dashboard/StatCard';
-import { WasteTypeFormDialog } from '@/components/admin/WasteTypeFormDialog';
+import { WasteTypeFormDialog } from '@/components/manage/WasteTypeFormDialog';
 import type { DashboardStat, WasteType } from '@/types/database';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -73,7 +73,7 @@ export function WasteTypesPage() {
 
   usePageTitle('Master jenis sampah');
 
-  const wasteTypesQuery = useAdminWasteTypes();
+  const wasteTypesQuery = useManagedWasteTypes();
   const updateMutation = useUpdateWasteType();
   const wasteTypes = wasteTypesQuery.data ?? [];
 
@@ -178,7 +178,7 @@ export function WasteTypesPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 pb-4">
       <PageHeader
-        eyebrow="Master data admin"
+        eyebrow="Master data BSU"
         title="Jenis sampah"
         description="Kelola daftar jenis sampah yang dipakai BSU dan BSI untuk penimbangan, harga, serta stok."
         backTo="/dashboard"

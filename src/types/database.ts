@@ -1,9 +1,4 @@
-export type AppRole =
-  | 'warga'
-  | 'bsu'
-  | 'bsi'
-  | 'industri'
-  | 'admin';
+export type AppRole = 'warga' | 'bsu' | 'bsi' | 'industri';
 
 export type OrganizationType = 'bsu' | 'bsi' | 'industri';
 export type VerificationStatus = 'pending' | 'verified' | 'rejected';
@@ -60,7 +55,7 @@ export interface OrganizationSummary {
   created_at: string;
 }
 
-export interface OrganizationAdminRecord extends OrganizationSummary {
+export interface ManagedOrganizationRecord extends OrganizationSummary {
   slug: string | null;
   email: string | null;
   verified_at: string | null;
@@ -72,7 +67,7 @@ export interface ProfileWithOrganization extends Profile {
   organizations: OrganizationSummary | null;
 }
 
-export interface AdminProfileRecord extends Profile {
+export interface ManagedProfileRecord extends Profile {
   organizations: Pick<
     OrganizationSummary,
     'id' | 'nama' | 'tipe' | 'status'
