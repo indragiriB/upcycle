@@ -74,11 +74,6 @@ const PricingPage = lazy(() =>
     default: module.PricingPage,
   })),
 );
-const CashBookPage = lazy(() =>
-  import('@/pages/bsu/CashBookPage').then((module) => ({
-    default: module.CashBookPage,
-  })),
-);
 const DepositDetailPage = lazy(() =>
   import('@/pages/deposits/DepositDetailPage').then((module) => ({
     default: module.DepositDetailPage,
@@ -132,16 +127,6 @@ const WargaOrdersPage = lazy(() =>
 const WasteTypesPage = lazy(() =>
   import('@/pages/bsu/WasteTypesPage').then((module) => ({
     default: module.WasteTypesPage,
-  })),
-);
-const OrganizationVerificationPage = lazy(() =>
-  import('@/pages/bsi/OrganizationVerificationPage').then((module) => ({
-    default: module.OrganizationVerificationPage,
-  })),
-);
-const UsersPage = lazy(() =>
-  import('@/pages/bsi/UsersPage').then((module) => ({
-    default: module.UsersPage,
   })),
 );
 
@@ -232,14 +217,6 @@ function AppRoutes() {
               </RoleGate>
             }
           />
-          <Route
-            path="/bsu/kas"
-            element={
-              <RoleGate path="/bsu/kas">
-                <CashBookPage />
-              </RoleGate>
-            }
-          />
 
           <Route
             path="/bsi/setoran"
@@ -274,15 +251,6 @@ function AppRoutes() {
             }
           />
           <Route
-            path="/bsi/kas"
-            element={
-              <RoleGate path="/bsi/kas">
-                <CashBookPage variant="bsi" />
-              </RoleGate>
-            }
-          />
-
-          <Route
             path="/industri/stok"
             element={
               <RoleGate path="/industri/stok">
@@ -295,14 +263,6 @@ function AppRoutes() {
             element={
               <RoleGate path="/industri/pesanan">
                 <IndustriOrdersPage />
-              </RoleGate>
-            }
-          />
-          <Route
-            path="/industri/kas"
-            element={
-              <RoleGate path="/industri/kas">
-                <CashBookPage variant="industri" />
               </RoleGate>
             }
           />
@@ -352,26 +312,16 @@ function AppRoutes() {
               </RoleGate>
             }
           />
-          <Route
-            path="/bsi/organisasi"
-            element={
-              <RoleGate path="/bsi/organisasi">
-                <OrganizationVerificationPage />
-              </RoleGate>
-            }
-          />
-          <Route
-            path="/bsi/pengguna"
-            element={
-              <RoleGate path="/bsi/pengguna">
-                <UsersPage />
-              </RoleGate>
-            }
-          />
-
+          {/* Fitur yang dihapus tetap diarahkan ke dashboard agar tautan lama
+              tidak berakhir di halaman 404. */}
+          <Route path="/bsu/kas" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/bsi/kas" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/industri/kas" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/bsi/organisasi" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/bsi/pengguna" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/admin/organisasi" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/admin/pengguna" element={<Navigate to="/dashboard" replace />} />
           <Route path="/admin/jenis-sampah" element={<Navigate to="/bsu/jenis-sampah" replace />} />
-          <Route path="/admin/organisasi" element={<Navigate to="/bsi/organisasi" replace />} />
-          <Route path="/admin/pengguna" element={<Navigate to="/bsi/pengguna" replace />} />
         </Route>
       </Route>
 

@@ -7,7 +7,6 @@ import {
   CalendarClock,
   Camera,
   Check,
-  Circle,
   Clock3,
   ImageIcon,
   MapPin,
@@ -40,13 +39,11 @@ import { useOrganizationById } from '@/hooks/useOrganizations';
 import { uploadPaymentProof, validatePaymentProof } from '@/lib/payment-proof';
 import {
   bsuDepositAction,
-  depositTimeline,
   depositWeight,
   paymentMethodLabel,
 } from '@/lib/deposits';
 import {
   formatCurrency,
-  formatDateShort,
   formatDateTime,
   formatWeight,
   mapsUrl,
@@ -60,7 +57,6 @@ import { Button, buttonStyles } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { DepositStatusBadge } from '@/components/deposits/DepositStatusBadge';
-import { DepositStageProgress } from '@/components/deposits/DepositStageProgress';
 import { DepositItemsTable } from '@/components/deposits/DepositItemsTable';
 import { SchedulePickupDialog } from '@/components/deposits/SchedulePickupDialog';
 import { WeighingDialog } from '@/components/deposits/WeighingDialog';
@@ -650,7 +646,6 @@ export function DepositDetailPage({ viewer }: { viewer: 'warga' | 'bsu' }) {
   const bsuOrg = bsuOrgQuery.data ?? null;
   const items = deposit.deposit_items ?? [];
   const hasFinalWeight = items.length > 0;
-  const timeline = depositTimeline(deposit);
   const MethodIcon = deposit.metode === 'jemput' ? Truck : Store;
 
   const handleConfirm = async () => {
@@ -711,10 +706,6 @@ export function DepositDetailPage({ viewer }: { viewer: 'warga' | 'bsu' }) {
           </>
         }
       />
-
-      {viewer === 'warga' && (
-        <DepositStageProgress status={deposit.status} />
-      )}
 
       {createdNotice && (
         <div className="flex items-start justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50 px-4 py-3 text-[11px] leading-5 text-brand-900">
@@ -1073,70 +1064,6 @@ export function DepositDetailPage({ viewer }: { viewer: 'warga' | 'bsu' }) {
             </Card>
           )}
 
-          <Card className="p-4 md:p-5">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f2f5f1] text-ink">
-                <Clock3 className="h-[18px] w-[18px]" />
-              </span>
-              <div>
-                <h2 className="text-sm font-bold text-ink">
-                  Perjalanan setoran
-                </h2>
-                <p className="text-[10px] text-muted">
-                  Jejak status dari pengajuan hingga publikasi stok
-                </p>
-              </div>
-            </div>
-
-            <ol className="mt-4 space-y-0">
-              {timeline.map((step, index) => (
-                <li key={step.key} className="relative flex gap-3 pb-4 last:pb-0">
-                  {index < timeline.length - 1 && (
-                    <span
-                      aria-hidden="true"
-                      className={`absolute left-[11px] top-6 h-[calc(100%-12px)] w-px ${
-                        step.done ? 'bg-brand-200' : 'bg-black/[0.07]'
-                      }`}
-                    />
-                  )}
-                  <span
-                    className={`relative z-10 mt-0.5 flex h-[23px] w-[23px] shrink-0 items-center justify-center rounded-full ${
-                      step.done
-                        ? 'bg-brand-600 text-white'
-                        : 'bg-[#f2f5f1] text-muted'
-                    }`}
-                  >
-                    {step.done ? (
-                      <Check className="h-3 w-3" />
-                    ) : (
-                      <Circle className="h-2.5 w-2.5" />
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p
-                        className={`text-[11px] font-bold ${
-                          step.done ? 'text-ink' : 'text-muted'
-                        }`}
-                      >
-                        {step.title}
-                      </p>
-                      <p className="text-[9px] text-muted">
-                        {step.at
-                          ? formatDateShort(step.at)
-                          : step.done
-                            ? 'Selesai'
-                            : 'Menunggu'}
-                      </p>
-                    </div>
-                    <p className="mt-0.5 text-[10px] leading-4 text-muted">
-                      {step.description}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </Card>
         </div>
 
         <aside className="min-w-0 space-y-4">

@@ -9,8 +9,8 @@ export const ROLE_LABELS: Record<AppRole, string> = {
 
 export const ROLE_DESCRIPTIONS: Record<AppRole, string> = {
   warga: 'Setor sampah, pantau pembayaran, dan jual hasil kreatifmu.',
-  bsu: 'Kelola setoran warga, penimbangan, pembayaran, kas BSU, dan master jenis sampah.',
-  bsi: 'Kelola data masuk, stok gabungan, pesanan, verifikasi organisasi, dan pengguna.',
+  bsu: 'Kelola setoran warga, penimbangan, pembayaran, dan master jenis sampah.',
+  bsi: 'Kelola data masuk, stok gabungan, dan pesanan.',
   industri: 'Beli stok BSI, atur pengambilan, dan pasarkan produk daur ulang.',
 };
 

@@ -412,7 +412,7 @@ export function WeighingDialog({
               ))}
             </div>
             <p className="mt-2 text-[9px] leading-4 text-muted">
-              Pembayaran langsung dicatat sebagai kas keluar BSU.
+              Pembayaran langsung dicatat sebagai pembayaran ke warga.
             </p>
           </div>
 

@@ -1,5 +1,4 @@
 import {
-  BadgeCheck,
   ClipboardList,
   History,
   Inbox,
@@ -10,8 +9,6 @@ import {
   Store,
   Tags,
   UserRound,
-  Users,
-  Wallet,
   Warehouse,
   type LucideIcon,
 } from 'lucide-react';
@@ -54,28 +51,12 @@ export const NAVIGATION: Record<AppRole, AppNavItem[]> = {
     { label: 'Jemput', shortLabel: 'Jemput', to: '/bsu/jemput', icon: MapPin },
     { label: 'Jenis sampah', shortLabel: 'Sampah', to: '/bsu/jenis-sampah', icon: Recycle },
     { label: 'Harga', shortLabel: 'Harga', to: '/bsu/harga', icon: Tags },
-    { label: 'Buku kas', shortLabel: 'Kas', to: '/bsu/kas', icon: Wallet },
   ],
   bsi: [
     { label: 'Dashboard', shortLabel: 'Beranda', to: '/dashboard', icon: LayoutGrid, end: true },
     { label: 'Data masuk', shortLabel: 'Masuk', to: '/bsi/setoran', icon: Inbox },
     { label: 'Stok', shortLabel: 'Stok', to: '/bsi/stok', icon: Warehouse },
     { label: 'Pesanan', shortLabel: 'Pesanan', to: '/bsi/pesanan', icon: ClipboardList },
-    { label: 'Buku kas', shortLabel: 'Kas', to: '/bsi/kas', icon: Wallet },
-    {
-      label: 'Verifikasi organisasi',
-      shortLabel: 'Verifikasi',
-      to: '/bsi/organisasi',
-      icon: BadgeCheck,
-      bottomHidden: true,
-    },
-    {
-      label: 'Kelola pengguna',
-      shortLabel: 'Pengguna',
-      to: '/bsi/pengguna',
-      icon: Users,
-      bottomHidden: true,
-    },
   ],
   industri: [
     { label: 'Dashboard', shortLabel: 'Beranda', to: '/dashboard', icon: LayoutGrid, end: true },
@@ -83,7 +64,6 @@ export const NAVIGATION: Record<AppRole, AppNavItem[]> = {
     { label: 'Pesanan', shortLabel: 'Pesanan', to: '/industri/pesanan', icon: ClipboardList },
     { label: 'Produk', shortLabel: 'Produk', to: '/industri/produk', icon: Package },
     { label: 'Marketplace', shortLabel: 'Market', to: '/marketplace', icon: Store },
-    { label: 'Buku kas', shortLabel: 'Kas', to: '/industri/kas', icon: Wallet },
   ],
 };
 
@@ -105,17 +85,12 @@ export const ROUTE_ROLES: Record<string, AppRole[]> = {
   '/bsu/setoran': ['bsu'],
   '/bsu/jemput': ['bsu'],
   '/bsu/harga': ['bsu'],
-  '/bsu/kas': ['bsu'],
   '/bsu/jenis-sampah': ['bsu'],
   '/bsi/setoran': ['bsi'],
   '/bsi/stok': ['bsi'],
   '/bsi/pesanan': ['bsi'],
-  '/bsi/kas': ['bsi'],
-  '/bsi/organisasi': ['bsi'],
-  '/bsi/pengguna': ['bsi'],
   '/industri/stok': ['industri'],
   '/industri/pesanan': ['industri'],
-  '/industri/kas': ['industri'],
   '/industri/produk': ['industri'],
 };
 

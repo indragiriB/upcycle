@@ -6,10 +6,14 @@ industri.
 Aplikasi dibangun bertahap. Seluruh enam tahap sudah selesai: **Tahap 1
 (database + RLS)**, **Tahap 2 (fondasi frontend, autentikasi, profil, layout,
 dashboard)**, **Tahap 3 (setoran warga, antrean BSU, timbang/bayar, harga,
-jadwal jemput, buku kas BSU)**, **Tahap 4 (data masuk BSI, stok gabungan,
-harga jual, pesanan, pengambilan, buku kas BSI & industri)**, **Tahap 5
-(marketplace barang bekas & produk upcycle)**, dan **Tahap 6 (master jenis
-sampah & verifikasi organisasi)**.
+jadwal jemput)**, **Tahap 4 (data masuk BSI, stok gabungan, harga jual,
+pesanan, pengambilan)**, **Tahap 5 (marketplace barang bekas & produk
+upcycle)**, dan **Tahap 6 (master jenis sampah)**.
+
+> Catatan: antarmuka buku kas, verifikasi organisasi, dan kelola pengguna sudah
+> dihapus agar alur warga lebih sederhana, terutama saat menyetor sampah dari
+> HP. Data ledger dan RPC terkait tetap tersimpan di backend, tetapi tidak lagi
+> ditampilkan di navigasi maupun halaman aplikasi.
 
 ## Stack
 
@@ -45,16 +49,19 @@ sampah & verifikasi organisasi)**.
 ## Yang sudah tersedia di Tahap 3
 
 - **Warga**
-  - Form setoran baru: pilih BSU terverifikasi, pilih jenis sampah, estimasi
-    berat, metode jemput/antar, nomor WhatsApp, alamat dan titik lokasi, catatan,
-    serta foto sampah (privat, maksimal 5 MB).
+  - Form setoran sederhana satu kolom: pilih BSU, jenis sampah, perkiraan
+    berat, dan nomor WhatsApp. Metode default **Antar sendiri** sehingga tidak
+    wajib mengisi alamat. Foto, catatan, dan tautan lokasi berada di bagian
+    tambahan yang boleh dilewati.
+  - Untuk metode **Dijemput**, alamat wajib diisi, sedangkan tautan/koordinat
+    lokasi bersifat opsional.
   - Estimasi pembayaran dari harga aktif BSU dan validasi format nomor WA.
   - Halaman harga BSU untuk membandingkan penawaran antar-BSU per jenis sampah.
-  - Riwayat setoran dengan filter tahap, pencarian, ringkasan berat/pendapatan,
-    dan halaman detail.
-  - Warga melihat status ringkas tiga tahap: **Diajukan → Ditimbang → Selesai**.
-    Status internal 9 tahap tetap dipakai pada timeline detail, antrean BSU/BSI,
-    dan data database.
+  - Riwayat setoran ringkas tanpa kartu statistik dan tanpa pencarian; filter
+    hanya **Semua**, **Belum selesai**, dan **Selesai**.
+  - Warga melihat status ringkas tiga tahap: **Diajukan → Ditimbang → Selesai**
+    lewat lencana status. Timeline perjalanan limbah tidak ditampilkan di akun
+    warga.
   - Konfirmasi hasil timbang langsung dari halaman detail setelah BSU mencatat
     berat final dan pembayaran.
 - **BSU**
@@ -69,8 +76,6 @@ sampah & verifikasi organisasi)**.
     menjadi stok gabungan.
   - Pengelolaan harga beli append-only: perubahan membuat baris harga baru,
     riwayat lama tetap tersimpan, dan harga aktif dipakai saat menimbang.
-  - Buku kas BSU: saldo dari view, rincian kas masuk/keluar, pencatatan biaya
-    operasional, serta koreksi entri melalui entri pembalik.
 - Notifikasi dari RPC mengarah langsung ke halaman detail setoran warga/BSU.
 
 ## Yang sudah tersedia di Tahap 4
@@ -85,8 +90,6 @@ sampah & verifikasi organisasi)**.
     sumbernya, serta pengelolaan harga jual append-only.
   - Pesanan industri: pembatalan pesanan yang belum dibayar, penjadwalan
     pengambilan stok dari setiap BSU asal, dan penyelesaian pengambilan.
-  - Buku kas BSI: kas masuk penjualan stok otomatis, biaya operasional, dan
-    koreksi entri.
 - **Industri**
   - Katalog stok lintas BSI dengan pencarian, filter kategori, harga jual, dan
     estimasi nilai stok.
@@ -95,17 +98,15 @@ sampah & verifikasi organisasi)**.
     dibatalkan dan stoknya dikembalikan.
   - Pembayaran tunai/transfer, penjadwalan pengambilan di lokasi BSI, dan
     penyelesaian serah terima stok.
-  - Buku kas industri: kas keluar pembelian stok otomatis, biaya operasional,
-    dan koreksi entri.
 - **BSU**
   - Halaman **Jemput** kini juga menampilkan rute pengambilan stok pesanan oleh
     BSI. BSU dapat menandai pengambilan selesai; setoran asal otomatis menjadi
     “diambil BSI”.
-- **Kas otomatis & notifikasi**
-  - Pembayaran pesanan menulis kas masuk `penjualan_stok` untuk BSI dan kas
-    keluar `pembelian_stok` untuk industri dalam transaksi yang sama.
+- **Notifikasi**
   - Notifikasi pesanan, pembayaran, jadwal pengambilan, dan penyelesaian
     mengarah ke halaman pesanan/jemput yang sesuai.
+  - Pencatatan ledger internal tetap berjalan di backend meski halaman buku
+    kas tidak lagi tersedia di antarmuka.
 
 ## Yang sudah tersedia di Tahap 5
 
@@ -146,16 +147,12 @@ sampah & verifikasi organisasi)**.
     bukti, dan verifikasi penjual.
   - Warga dapat membatalkan pesanan yang belum dibayar, dan mengonfirmasi
     penerimaan barang setelah dikirim.
-- **Kas otomatis & notifikasi**
-  - Penjual industri menerima kas masuk `penjualan_produk` saat bukti transfer
-    diverifikasi, atau saat warga mengonfirmasi pembayaran tunai pada pesanan
-    yang selesai. Pembatalan pesanan yang sudah dibayar menulis kas keluar
-    `koreksi`.
-  - Warga penjual tidak memiliki buku kas organisasi; transaksi tetap tercatat
-    pada pesanan.
+- **Notifikasi**
   - Notifikasi pesanan baru, bukti transfer masuk, pembayaran diverifikasi atau
     ditolak, pengiriman, pembatalan, dan penyelesaian mengarah ke halaman
     produk/pesanan yang sesuai.
+  - Pencatatan transaksi penjualan tetap dilakukan di backend; tidak ada lagi
+    halaman buku kas yang ditampilkan ke pengguna.
 - Seluruh mutasi memakai RPC `create_product_order`,
   `submit_product_payment_proof`, `verify_product_payment`,
   `ship_product_order`, `complete_product_order`, dan `cancel_product_order`.
@@ -170,25 +167,11 @@ sampah & verifikasi organisasi)**.
   - Aktif/nonaktifkan jenis sampah. Jenis nonaktif tidak muncul pada pilihan
     baru tetapi tetap tersedia untuk riwayat transaksi lama.
   - Pencarian, filter status, kartu statistik, serta empty/loading/error state.
-- **BSI — verifikasi organisasi** (`/bsi/organisasi`)
-  - Daftar BSU, BSI, dan industri dengan filter status/tipe dan pencarian.
-  - Tinjau alamat, kontak, titik lokasi, dan tanggal pendaftaran.
-  - Verifikasi, tolak, atau cabut verifikasi. Verifikasi mencatat `verified_at`
-    dan `verified_by`; organisasi terverifikasi dapat dipakai pada alur
-    setoran, stok, dan marketplace.
-  - **Ubah data** organisasi untuk memperbaiki nama, nomor WhatsApp, email,
-    alamat, kota/provinsi, serta koordinat lintang/bujur. Berguna untuk
-    merapikan data demo atau kontak yang salah.
-  - Aksi memakai policy RLS BSI, tanpa service-role key di frontend.
-- **BSI — kelola pengguna** (`/bsi/pengguna`)
-  - Daftar akun yang sudah mendaftar dengan pencarian dan filter peran.
-  - Atur peran akun menjadi `bsu`, `bsi`, atau `industri`, lalu hubungkan ke
-    organisasi yang sesuai (BSU/BSI/industri). Pendaftaran baru selalu warga.
-  - Peran `warga` otomatis dilepas dari organisasi usaha.
-  - Akun BSI sendiri tidak dapat diubah dari halaman ini agar akses pengelolaan
-    tidak hilang. Perubahan langsung berlaku setelah pengguna memuat ulang.
-- **Akun petugas BSU/BSI** disiapkan manual oleh petugas BSI lewat database.
-  Setiap pendaftaran mandiri otomatis menjadi **warga**.
+- **Akun petugas BSU/BSI** disiapkan manual lewat database. Setiap pendaftaran
+  mandiri otomatis menjadi **warga**.
+- Halaman **verifikasi organisasi** dan **kelola pengguna** sudah dihapus dari
+  antarmuka. Rute lamanya diarahkan ke dashboard. Kebijakan RLS dan RPC
+  verifikasi/pengguna tetap ada di backend untuk kompatibilitas data.
 
 ## Menjalankan proyek
 
@@ -387,17 +370,18 @@ kredensial seed; bila password akun diubah di Supabase, isinya tidak akan cocok.
 
 | Peran | Menu utama |
 | --- | --- |
-| warga | Beranda, Setor (berisi tab Setor baru, Riwayat, Harga BSU), Market (berisi tab Jelajahi, Produk saya, Pesanan), Akun |
-| bsu | Dashboard, Antrean setoran, Jemput, Jenis sampah, Harga, Buku kas |
-| bsi | Dashboard, Data masuk, Stok, Pesanan, Buku kas, Verifikasi, Pengguna |
-| industri | Dashboard, Stok BSI, Pesanan, Produk, Marketplace, Buku kas |
+| warga | Beranda, Setor (berisi tab Setor, Riwayat, Harga), Market (berisi tab Jelajahi, Produk saya, Pesanan), Akun |
+| bsu | Dashboard, Antrean setoran, Jemput, Jenis sampah, Harga |
+| bsi | Dashboard, Data masuk, Stok, Pesanan |
+| industri | Dashboard, Stok BSI, Pesanan, Produk, Marketplace |
 
 Semua rute selain halaman publik dilindungi. Marketplace dapat dibuka semua
-peran yang login, sedangkan pengelolaan produk, pesanan warga, master jenis
-sampah BSU, verifikasi organisasi BSI, dan pengelolaan pengguna BSI dibatasi
-sesuai peran masing-masing (`ROUTE_ROLES` di `src/config/navigation.ts`). Rute
-lama `/pembeli/katalog` dialihkan ke `/marketplace`, `/pembeli/pesanan` ke
-`/warga/pesanan`, dan rute `/admin/*` ke halaman BSU/BSI yang baru.
+peran yang login, sedangkan pengelolaan produk, pesanan warga, dan master jenis
+sampah BSU dibatasi sesuai peran masing-masing (`ROUTE_ROLES` di
+`src/config/navigation.ts`). Rute lama `/pembeli/katalog` dialihkan ke
+`/marketplace`, `/pembeli/pesanan` ke `/warga/pesanan`, sedangkan
+`/bsu/kas`, `/bsi/kas`, `/industri/kas`, `/bsi/organisasi`, dan
+`/bsi/pengguna` diarahkan ke `/dashboard`.
 
 ## Struktur singkat
 
@@ -405,9 +389,7 @@ lama `/pembeli/katalog` dialihkan ke `/marketplace`, `/pembeli/pesanan` ke
 src/
   auth/            provider sesi + profil
   components/
-    manage/        dialog jenis sampah BSU, verifikasi organisasi BSI, ubah
-                   data organisasi, dan atur peran pengguna
-    cash/          dialog biaya operasional & koreksi kas
+    manage/        dialog jenis sampah BSU
     dashboard/     peta, grafik, statistik, aktivitas, mitra
     deposits/      kartu setoran, dialog jadwal/timbang, rincian item
     layout/        navbar, bottom nav, notifikasi, menu profil
@@ -417,16 +399,16 @@ src/
     ui/            tombol, input, select, textarea, modal, kartu, badge,
                    avatar, empty state, page header
   config/          navigasi per peran
-  hooks/           dashboard, organisasi, notifikasi, setoran, harga, kas,
+  hooks/           dashboard, organisasi, notifikasi, setoran, harga,
                    stok/data BSI, pesanan stok, produk marketplace, pengelolaan
+                   jenis sampah
   lib/             Supabase client, util, geo, status, helper setoran,
                    storage avatar/produk/setoran
   pages/
     auth/          login, daftar, lupa/reset password
     warga/         form setor, harga BSU, riwayat setoran
-    bsu/           antrean, jadwal jemput, harga, buku kas, jenis sampah
-    bsi/           data masuk, detail & publikasi, stok + harga jual, pesanan,
-                   verifikasi organisasi, kelola pengguna
+    bsu/           antrean, jadwal jemput, harga, jenis sampah
+    bsi/           data masuk, detail & publikasi, stok + harga jual, pesanan
     industri/      katalog stok, pesanan
     products/      katalog marketplace, pesanan warga, kelola produk penjual
     deposits/      halaman detail setoran bersama warga/BSU
@@ -444,7 +426,8 @@ supabase/
 - BSI tidak dapat membaca baris mentah `deposits`; hanya view aman
   `v_bsi_incoming_deposits` tanpa WA, alamat, koordinat, atau foto.
 - Peran dan `org_id` dikunci trigger; hanya petugas BSI yang bisa mengubah.
-- Harga dan buku kas append-only. Saldo organisasi dihitung dari view.
+- Harga, ledger, dan data verifikasi tetap append-only di backend meski
+  sebagian fiturnya tidak lagi tampil di antarmuka.
 - Bucket `avatars` dan `product-images` publik untuk dibaca, tetapi penulisan
   dibatasi folder milik pengguna. Bucket `deposit-photos` privat.
 
@@ -468,8 +451,9 @@ supabase/
 ## Uji Tahap 3
 
 1. Login sebagai `warga1@upcycle.id`, buka **Setor sampah**, pilih BSU Melati,
-   jenis sampah, isi berat dan nomor WA, lalu pilih metode **Dijemput**.
-   Lengkapi alamat dan tautan/koordinat lokasi, lampirkan foto, lalu kirim.
+   jenis sampah, isi berat dan nomor WA. Pastikan form hanya meminta tiga hal
+   utama dan metode default **Antar sendiri**. Pilih **Dijemput**, isi alamat,
+   lalu kirim (tautan lokasi dan foto boleh dilewati).
 2. Pastikan diarahkan ke detail setoran berstatus **Diajukan**. Cek foto dapat
    dibuka (signed URL) dan tombol konfirmasi belum muncul.
 3. Login sebagai `bsu1@upcycle.id`, buka **Antrean setoran** → setoran baru ada
@@ -481,8 +465,8 @@ supabase/
    atau lebih jenis sampah, ubah berat/harga, dan pastikan alasan penyesuaian
    wajib diisi saat harga berbeda dari harga acuan. Isi potongan (opsional) dan
    pilih metode bayar, lalu simpan.
-6. Pastikan status menjadi **Dicek & dibayar**, total dibulatkan ke Rp100, dan
-   entri kas keluar `pembayaran_warga` muncul di **Buku kas**.
+6. Pastikan status menjadi **Dicek & dibayar** dan total dibulatkan ke Rp100.
+   Halaman buku kas tidak lagi tampil di navigasi.
 7. Login sebagai warga, buka detail setoran, periksa rincian item, lalu klik
    **Konfirmasi hasil**. Status berubah menjadi **Dikonfirmasi**.
 8. Login sebagai BSU, buka detail setoran, lalu klik **Kirim ke BSI**. Status
@@ -491,9 +475,7 @@ supabase/
 9. Buka **Harga** sebagai BSU: atur harga jenis sampah yang belum punya harga
    atau ubah harga aktif. Pastikan harga lama tetap ada di riwayat dan harga
    baru dipakai pada penimbangan berikutnya.
-10. Buka **Buku kas**: catat biaya operasional, lalu coba **Koreksi entri** pada
-    salah satu transaksi. Pastikan entri pembalik muncul dan entri yang sudah
-    dikoreksi tidak bisa dikoreksi lagi.
+10. Pastikan menu **Buku kas** tidak ada lagi di navigasi BSU/BSI/industri.
 11. Uji akses: sebagai warga, buka `/bsu/kas` atau `/bsu/setoran` secara manual
     → harus dialihkan ke dashboard. Sebagai BSU, buka `/warga/setor` → juga
     dialihkan.
@@ -518,8 +500,7 @@ supabase/
    dibulatkan ke Rp100, stok berkurang, dan pesanan berstatus **Menunggu
    pembayaran**.
 6. Buka **Pesanan**, bayar pesanan dengan transfer atau tunai. Pastikan status
-   menjadi **Dibayar**, kas masuk `penjualan_stok` muncul di **Buku kas BSI**,
-   dan kas keluar `pembelian_stok` muncul di **Buku kas industri**.
+   menjadi **Dibayar** dan stok/pesanan diperbarui.
 7. Kembali sebagai BSI, buka **Pesanan**, klik **Jadwalkan ambil dari BSU**.
    Satu jadwal dibuat per BSU asal; status pesanan menjadi **Diproses** dan BSU
    menerima notifikasi.
@@ -534,8 +515,7 @@ supabase/
     Pastikan stok kembali ke lot asal dan setoran sumber kembali
     **Dipublikasikan** bila tidak ada pesanan sah lain.
 11. Uji akses: warga membuka `/bsi/stok` atau `/industri/kas` →
-    dialihkan ke dashboard. Industri tidak dapat melihat kas BSI, dan BSI tidak
-    dapat membaca tabel `deposits` mentah.
+    dialihkan ke dashboard. BSI tidak dapat membaca tabel `deposits` mentah.
 12. Jalankan `npm run typecheck` dan `npm run build` → keduanya harus lulus.
 
 ## Uji Tahap 5
@@ -560,8 +540,7 @@ supabase/
    langsung Dibayar.
 7. Sebagai penjual, buka tab **Verifikasi bayar**, lihat bukti, lalu terima →
    status menjadi **Dibayar**. Coba juga tolak dengan alasan → pesanan kembali
-   **Menunggu pembayaran** dan warga melihat alasannya. Bila penjual industri,
-   kas masuk `penjualan_produk` baru muncul setelah verifikasi diterima.
+   **Menunggu pembayaran** dan warga melihat alasannya.
 8. Uji pesanan tunai: penjual harus bisa **Kirim pesanan** tanpa prabayar.
    Sebagai warga, klik **Terima & bayar tunai** → status **Selesai** dan
    pembayaran baru tercatat.
@@ -571,7 +550,7 @@ supabase/
 10. Sebagai penjual, buka tab **Pesanan masuk**, pastikan aksi kirim hanya aktif
     untuk pesanan transfer yang sudah dibayar atau pesanan tunai.
 11. Sebagai penjual industri, batalkan satu pesanan yang sudah dibayar sebelum
-    dikirim. Pastikan stok kembali dan kas keluar `koreksi` tercatat.
+    dikirim. Pastikan stok kembali dan data pembayaran disesuaikan.
 12. Buka `/warga/produk` atau `/bsu/jenis-sampah` sebagai pengguna non-warga
     yang tidak berhak → harus dialihkan ke dashboard. `/marketplace` harus tetap
     bisa dibuka semua peran, tetapi tombol beli hanya muncul untuk warga.
@@ -584,29 +563,16 @@ supabase/
    jenis baru muncul pada pilihan harga BSU/BSI.
 3. Nonaktifkan jenis tersebut → jenis hilang dari pilihan baru, tetapi data
    transaksi lama tetap aman. Aktifkan kembali.
-4. Login sebagai `bsi@upcycle.id`, buka **Verifikasi**. Coba pencarian dan
-   filter status/tipe.
-5. Klik **Ubah data** pada satu organisasi, ganti nomor WhatsApp/koordinat, lalu
-   simpan. Pastikan kartu organisasi, tautan WhatsApp, dan titik peta memakai
-   data baru.
-6. Pilih salah satu organisasi terverifikasi → **Cabut verifikasi**, lalu
-   verifikasi kembali. Pastikan badge status dan tanggal verifikasi berubah.
-7. Organisasi yang berstatus ditolak harus gagal dipakai pada alur transaksi
-   baru sampai diverifikasi kembali.
-8. Buka **Pengguna**. Cari akun `warga2@upcycle.id`, ubah perannya menjadi
-   **Petugas BSU** dan hubungkan ke **BSU Melati**. Login ulang sebagai akun itu
-   → menu BSU harus muncul. Kembalikan perannya ke **Warga** setelah uji.
-9. Pastikan akun sendiri tidak bisa diubah perannya dari halaman **Pengguna**.
-   Pastikan pilihan peran tidak lagi memuat **Admin**.
-10. Buka `/bsi/organisasi` atau `/bsi/pengguna` sebagai warga atau industri →
-    harus dialihkan ke dashboard. Buka `/bsu/jenis-sampah` sebagai BSI → juga
-    dialihkan.
-11. Daftarkan akun baru lewat `/daftar` → profil harus otomatis berperan
-    **warga** dan langsung bisa membuat setoran.
-12. Siapkan akun BSU/BSI manual lewat SQL Editor (lihat
-    [`supabase/README.md`](supabase/README.md)), lalu login → menu peran baru
-    harus muncul.
-13. Jalankan `npm run typecheck` dan `npm run build` → keduanya harus lulus.
+4. Pastikan menu **Verifikasi** dan **Pengguna** tidak ada lagi di navigasi BSI.
+5. Buka `/bsi/organisasi` atau `/bsi/pengguna` sebagai warga, BSI, atau industri
+   → harus dialihkan ke dashboard.
+6. Buka `/bsu/jenis-sampah` sebagai BSI → harus dialihkan.
+7. Daftarkan akun baru lewat `/daftar` → profil harus otomatis berperan
+   **warga** dan langsung bisa membuat setoran.
+8. Siapkan akun BSU/BSI manual lewat SQL Editor (lihat
+   [`supabase/README.md`](supabase/README.md)), lalu login → menu peran baru
+   harus muncul.
+9. Jalankan `npm run typecheck` dan `npm run build` → keduanya harus lulus.
 
 ## Pembaruan produksi: PWA, offline, WhatsApp, dan monitoring
 
@@ -652,11 +618,9 @@ supabase/
 - Tunai: penjual boleh mengirim lebih dulu; pembayaran dicatat saat warga
   menekan **Terima & bayar tunai**. UPCYCLE tidak menahan dana dan tidak
   memproses pengembalian uang; pembatalan setelah dibayar diselesaikan
-  penjual dan pembeli di luar aplikasi, lalu dicatat sebagai koreksi kas.
-- Buku kas hanya dimiliki organisasi. Untuk penjual industri, penjualan
-  produk masuk ke **Buku kas industri** saat transfer diverifikasi atau
-  saat pembayaran tunai dikonfirmasi. Penjual warga tidak memiliki buku kas;
-  pembayaran tetap tercatat pada status dan tanggal bayar pesanan.
+  penjual dan pembeli di luar aplikasi.
+- Pembayaran tetap tercatat pada status dan tanggal bayar pesanan. Halaman
+  buku kas tidak lagi ditampilkan; pencatatan ledger berjalan di backend.
 
 ### Notifikasi WhatsApp (opsional)
 
@@ -686,13 +650,10 @@ supabase/
 
 - ✅ Tahap 1 — database, RLS, RPC inti, seed
 - ✅ Tahap 2 — setup frontend, auth, profil/peran, layout, dashboard
-- ✅ Tahap 3 — setoran warga, antrean BSU, timbang/bayar, harga, jadwal jemput,
-  kas BSU
-- ✅ Tahap 4 — data masuk BSI, stok gabungan, harga jual, pesanan, pengambilan,
-  kas BSI & industri
-- ✅ Tahap 5 — marketplace barang bekas & produk upcycle, pesanan warga, kas
-  penjualan produk
-- ✅ Tahap 6 — master jenis sampah BSU & verifikasi organisasi/pengguna BSI
+- ✅ Tahap 3 — setoran warga, antrean BSU, timbang/bayar, harga, jadwal jemput
+- ✅ Tahap 4 — data masuk BSI, stok gabungan, harga jual, pesanan, pengambilan
+- ✅ Tahap 5 — marketplace barang bekas & produk upcycle, pesanan warga
+- ✅ Tahap 6 — master jenis sampah BSU
 
 ## Troubleshooting
 
@@ -730,9 +691,9 @@ supabase/
 - **Foto produk gagal diunggah** — jalankan
   `20261106000900_storage.sql`; bucket publik `product-images` harus ada dan
   penulisan hanya di folder `{user_id}/`.
-- **Petugas BSI gagal memverifikasi organisasi** — pastikan akun berperan `bsi`
-  dan policy `organizations_update_bsi` sudah diterapkan (migrasi 21). Akun
-  `admin` lama otomatis dikonversi menjadi `warga`.
+- **Halaman verifikasi/pengguna tidak ditemukan** — fitur ini sudah dihapus
+  dari antarmuka dan rutenya dialihkan ke dashboard. Pengelolaan organisasi
+  dan peran dilakukan langsung lewat database.
 - **Bukti pembayaran gagal diunggah** — terapkan
   `20261114000100_whatsapp_payment_proof.sql`; bucket privat `payment-proofs`
   dan RPC `set_deposit_payment_proof`/`confirm_payment_received` dibuat oleh

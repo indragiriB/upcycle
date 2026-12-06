@@ -744,7 +744,7 @@ function ProductManagementContent({
               tone: 'success',
               text: terima
                 ? order.penjual_org_id
-                  ? `Pembayaran ${order.nomor} diterima dan kas penjualan masuk buku kas industri.`
+                  ? `Pembayaran ${order.nomor} diterima dan status pesanan diperbarui.`
                   : `Pembayaran ${order.nomor} diterima. Status pesanan menjadi Dibayar.`
                 : `Bukti ${order.nomor} ditolak. Warga dapat mengunggah bukti baru.`,
             })

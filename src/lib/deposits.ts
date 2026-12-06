@@ -30,16 +30,6 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   transfer: 'Transfer bank',
 };
 
-export const LEDGER_CATEGORY_LABELS: Record<string, string> = {
-  pembayaran_warga: 'Pembayaran warga',
-  penjualan_stok: 'Penjualan stok',
-  penjualan_produk: 'Penjualan produk',
-  pembelian_stok: 'Pembelian stok',
-  operasional: 'Operasional',
-  koreksi: 'Koreksi',
-  lainnya: 'Lainnya',
-};
-
 export function paymentMethodLabel(method: PaymentMethod | null | undefined) {
   return method ? PAYMENT_METHOD_LABELS[method] : '—';
 }
@@ -81,94 +71,4 @@ export function bsuDepositAction(
   return null;
 }
 
-export interface DepositTimelineStep {
-  key: string;
-  title: string;
-  description: string;
-  at: string | null;
-  done: boolean;
-}
 
-export function depositTimeline(deposit: DepositRecord): DepositTimelineStep[] {
-  const purchased =
-    deposit.status === 'dibeli_industri' ||
-    deposit.status === 'diambil_bsi' ||
-    deposit.status === 'diambil_industri';
-  const takenByBsi =
-    Boolean(deposit.diambil_bsi_at) ||
-    deposit.status === 'diambil_bsi' ||
-    deposit.status === 'diambil_industri';
-
-  return [
-    {
-      key: 'diajukan',
-      title: 'Setoran diajukan',
-      description: 'Warga mengirim permintaan setoran ke BSU tujuan.',
-      at: deposit.created_at,
-      done: true,
-    },
-    {
-      key: 'dijadwalkan',
-      title: 'Penjemputan dijadwalkan',
-      description:
-        deposit.metode === 'antar'
-          ? 'Metode antar tidak membutuhkan jadwal penjemputan.'
-          : 'BSU menjadwalkan waktu penjemputan.',
-      at: deposit.dijadwalkan_at,
-      done: Boolean(deposit.dijadwalkan_at),
-    },
-    {
-      key: 'dicek_dibayar',
-      title: 'Ditimbang & dibayar',
-      description: 'BSU mencatat hasil timbang dan pembayaran langsung.',
-      at: deposit.dicek_at ?? deposit.dibayar_at,
-      done: Boolean(deposit.dicek_at || deposit.dibayar_at),
-    },
-    {
-      key: 'dikonfirmasi',
-      title: 'Dikonfirmasi warga',
-      description: 'Warga menyetujui hasil timbang dan nominal pembayaran.',
-      at: deposit.dikonfirmasi_at,
-      done: Boolean(deposit.dikonfirmasi_at),
-    },
-    {
-      key: 'dikirim_ke_bsi',
-      title: 'Dikirim ke BSI',
-      description: 'Data setoran diteruskan BSU ke BSI untuk dipublikasikan.',
-      at: deposit.dikirim_ke_bsi_at,
-      done: Boolean(deposit.dikirim_ke_bsi_at),
-    },
-    {
-      key: 'dipublikasikan',
-      title: 'Dipublikasikan ke stok',
-      description: 'BSI mempublikasikan hasil setoran menjadi stok gabungan.',
-      at: deposit.dipublikasikan_at,
-      done: Boolean(deposit.dipublikasikan_at),
-    },
-    {
-      key: 'dibeli_industri',
-      title: 'Dibeli industri',
-      description: 'Stok setoran dialokasikan ke pesanan industri.',
-      at: null,
-      done: purchased,
-    },
-    {
-      key: 'diambil_bsi',
-      title: 'Diambil BSI dari BSU',
-      description: 'BSI menjemput stok setoran dari BSU asal.',
-      at: deposit.diambil_bsi_at,
-      done: takenByBsi,
-    },
-    {
-      key: 'diambil_industri',
-      title: 'Diambil industri',
-      description: 'Industri mengambil stok dari lokasi BSI.',
-      at: deposit.diambil_industri_at,
-      done: Boolean(deposit.diambil_industri_at),
-    },
-  ];
-}
-
-export function ledgerCategoryLabel(category: string) {
-  return LEDGER_CATEGORY_LABELS[category] ?? category;
-}

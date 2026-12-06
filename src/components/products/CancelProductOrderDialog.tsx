@@ -81,7 +81,7 @@ export function CancelProductOrderDialog({
             ? 'Pesanan yang belum dibayar dapat dibatalkan kapan saja. Setelah dibayar, pembatalan hanya dapat dilakukan penjual.'
             : paid
               ? order.penjual_org_id
-                ? 'Pesanan sudah dibayar. Pembatalan akan mencatat kas keluar koreksi pada buku kas organisasi Anda dan stok dikembalikan.'
+                ? 'Pesanan sudah dibayar. Pembatalan akan mengembalikan stok dan menyesuaikan data pembayaran organisasi Anda.'
                 : 'Pesanan sudah dibayar. Pembatalan akan mengembalikan stok; kembalikan dana ke pembeli secara langsung karena UPCYCLE tidak menahan pembayaran.'
               : 'Pesanan yang belum dibayar akan dibatalkan dan stok dikembalikan.'}
         </p>

@@ -19,6 +19,30 @@ import type {
 export const PRODUCTS_KEY = 'products';
 export const PRODUCT_ORDERS_KEY = 'product-orders';
 
+/**
+ * RPC rekening dapat mengembalikan kolom teks bernilai null (mis. rekening
+ * lama sebelum validasi). Form dikendalikan React, jadi semua kolom teks
+ * dinormalkan ke string kosong agar tidak muncul peringatan
+ * "value prop on input should not be null".
+ */
+function normalizePayoutAccount(
+  data: Partial<PayoutAccount> | null | undefined,
+): PayoutAccount | null {
+  if (!data) return null;
+
+  return {
+    id: data.id ?? '',
+    user_id: data.user_id ?? null,
+    org_id: data.org_id ?? null,
+    bank_nama: data.bank_nama ?? '',
+    nomor_rekening: data.nomor_rekening ?? '',
+    atas_nama: data.atas_nama ?? '',
+    aktif: data.aktif ?? true,
+    created_at: data.created_at ?? '',
+    updated_at: data.updated_at ?? '',
+  };
+}
+
 const PRODUCT_SELECT = `
   id, penjual_id, penjual_org_id, nama, deskripsi, kategori, kondisi, harga, stok,
   satuan, foto_urls, status, created_at, updated_at,
@@ -364,7 +388,7 @@ export function usePayoutAccount(enabled = true) {
         throw readableError(error, 'Rekening penerimaan gagal dimuat.');
       }
 
-      return (data ?? null) as unknown as PayoutAccount | null;
+      return normalizePayoutAccount(data as Partial<PayoutAccount> | null);
     },
   });
 }
@@ -383,7 +407,7 @@ export function useOrderPayoutAccount(orderId: string | null, enabled = true) {
         throw readableError(error, 'Rekening penjual gagal dimuat.');
       }
 
-      return (data ?? null) as unknown as PayoutAccount | null;
+      return normalizePayoutAccount(data as Partial<PayoutAccount> | null);
     },
   });
 }
@@ -407,7 +431,7 @@ export function useSavePayoutAccount() {
         throw readableError(error, 'Rekening penerimaan gagal disimpan.');
       }
 
-      return data as unknown as PayoutAccount;
+      return normalizePayoutAccount(data as Partial<PayoutAccount> | null);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['payout-account'] });

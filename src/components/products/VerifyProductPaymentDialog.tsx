@@ -140,7 +140,7 @@ export function VerifyProductPaymentDialog({
           <div className="flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-3 text-[11px] leading-5 text-amber-800">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {order.penjual_org_id
-              ? 'Untuk penjual organisasi, kas penjualan baru dicatat saat Anda menekan “Pembayaran diterima”.'
+              ? 'Untuk penjual organisasi, pembayaran baru tercatat saat Anda menekan “Pembayaran diterima”.'
               : 'Setelah diterima, status pesanan menjadi Dibayar. UPCYCLE tidak menahan dana pembeli.'}
           </div>
         )}

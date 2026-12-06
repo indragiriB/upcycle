@@ -109,9 +109,9 @@ export function ProfilePage() {
   useEffect(() => {
     const payout = payoutQuery.data;
     if (!payout) return;
-    setBankNama(payout.bank_nama);
-    setNomorRekening(payout.nomor_rekening);
-    setAtasNama(payout.atas_nama);
+    setBankNama(payout.bank_nama ?? '');
+    setNomorRekening(payout.nomor_rekening ?? '');
+    setAtasNama(payout.atas_nama ?? '');
   }, [payoutQuery.data]);
 
   if (!profile) return null;
@@ -381,7 +381,7 @@ export function ProfilePage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex min-w-0 items-end gap-3.5 sm:gap-4">
               <div aria-hidden="true" className="w-[84px] shrink-0 sm:w-24" />
 
@@ -394,7 +394,9 @@ export function ProfilePage() {
                     {ROLE_LABELS[profile.role]}
                   </Badge>
                   {organization && (
-                    <Badge tone="neutral">{organization.nama}</Badge>
+                    <Badge tone="neutral" className="min-w-0 max-w-full">
+                      <span className="truncate">{organization.nama}</span>
+                    </Badge>
                   )}
                 </div>
                 <p className="mt-1.5 truncate text-[11px] text-muted">
@@ -409,7 +411,7 @@ export function ProfilePage() {
               size="sm"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="mb-1"
+              className="w-full sm:mb-1 sm:w-auto"
             >
               <Camera className="h-3.5 w-3.5" />
               {uploading ? 'Mengunggah…' : 'Ganti foto'}

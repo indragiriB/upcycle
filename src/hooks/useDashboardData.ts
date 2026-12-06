@@ -71,11 +71,6 @@ interface OrderRow {
   created_at: string;
 }
 
-interface LedgerRow {
-  arah: 'masuk' | 'keluar';
-  jumlah: number | string;
-}
-
 const ACTIVE_DEPOSIT_STATUSES = [
   'diajukan',
   'dijadwalkan',
@@ -143,13 +138,6 @@ function depositRecent(
       href: `${hrefPrefix}/${row.id}`,
     };
   });
-}
-
-function ledgerTotal(rows: LedgerRow[], arah: 'masuk' | 'keluar') {
-  return sum(
-    rows.filter((row) => row.arah === arah),
-    (row) => number(row.jumlah),
-  );
 }
 
 function includeIncoming(status: string) {
@@ -229,36 +217,29 @@ async function loadWargaSnapshot(userId: string): Promise<DashboardSnapshot> {
 
 async function loadBsuSnapshot(orgId: string): Promise<DashboardSnapshot> {
   const monthStart = monthStartIso();
-  const [depositResult, queueResult, totalResult, ledgerResult] =
-    await Promise.all([
-      supabase
-        .from('deposits')
-        .select(
-          'id, status, total, metode, estimasi_jenis, estimasi_berat_kg, created_at, deposit_items(berat_final_kg)',
-        )
-        .eq('bsu_id', orgId)
-        .order('created_at', { ascending: false })
-        .limit(500),
-      supabase
-        .from('deposits')
-        .select('id', { count: 'exact', head: true })
-        .eq('bsu_id', orgId)
-        .in('status', ['diajukan', 'dijadwalkan']),
-      supabase
-        .from('deposits')
-        .select('id', { count: 'exact', head: true })
-        .eq('bsu_id', orgId),
-      supabase
-        .from('ledger_entries')
-        .select('arah, jumlah')
-        .eq('org_id', orgId)
-        .gte('tanggal', monthStart),
-    ]);
+  const [depositResult, queueResult, totalResult] = await Promise.all([
+    supabase
+      .from('deposits')
+      .select(
+        'id, status, total, metode, estimasi_jenis, estimasi_berat_kg, created_at, deposit_items(berat_final_kg)',
+      )
+      .eq('bsu_id', orgId)
+      .order('created_at', { ascending: false })
+      .limit(500),
+    supabase
+      .from('deposits')
+      .select('id', { count: 'exact', head: true })
+      .eq('bsu_id', orgId)
+      .in('status', ['diajukan', 'dijadwalkan']),
+    supabase
+      .from('deposits')
+      .select('id', { count: 'exact', head: true })
+      .eq('bsu_id', orgId),
+  ]);
 
   if (depositResult.error) throw depositResult.error;
   if (queueResult.error) throw queueResult.error;
   if (totalResult.error) throw totalResult.error;
-  if (ledgerResult.error) throw ledgerResult.error;
 
   const rows = (depositResult.data ?? []) as DepositRow[];
   const receivedThisMonth = rows.filter(
@@ -266,7 +247,6 @@ async function loadBsuSnapshot(orgId: string): Promise<DashboardSnapshot> {
       isSince(row.created_at, monthStart) &&
       RECEIVED_DEPOSIT_STATUSES.includes(row.status),
   );
-  const ledger = (ledgerResult.data ?? []) as unknown as LedgerRow[];
 
   return {
     stats: [
@@ -286,11 +266,11 @@ async function loadBsuSnapshot(orgId: string): Promise<DashboardSnapshot> {
         hint: 'Setoran terverifikasi',
       },
       {
-        key: 'kas_keluar',
-        label: 'Kas keluar bulan ini',
-        value: ledgerTotal(ledger, 'keluar'),
+        key: 'pembayaran',
+        label: 'Pembayaran bulan ini',
+        value: sum(receivedThisMonth, (row) => number(row.total)),
         format: 'currency',
-        hint: 'Pembayaran & operasional',
+        hint: 'Ke warga',
       },
       {
         key: 'total',
@@ -312,43 +292,38 @@ async function loadBsuSnapshot(orgId: string): Promise<DashboardSnapshot> {
 
 async function loadBsiSnapshot(orgId: string): Promise<DashboardSnapshot> {
   const monthStart = monthStartIso();
-  const [incomingResult, stockResult, orderResult, ledgerResult] =
-    await Promise.all([
-      supabase
-        .from('v_bsi_incoming_deposits')
-        .select(
-          'id, status, estimasi_jenis, estimasi_berat_kg, created_at, warga_nama, bsu_nama, total',
-        )
-        .eq('bsi_id', orgId)
-        .order('created_at', { ascending: false })
-        .limit(500),
-      supabase
-        .from('v_bsi_stock_summary')
-        .select('berat_tersedia_kg')
-        .eq('bsi_id', orgId),
-      supabase
-        .from('orders')
-        .select('id, status')
-        .eq('bsi_id', orgId)
-        .in('status', ACTIVE_ORDER_STATUSES),
-      supabase
-        .from('ledger_entries')
-        .select('arah, jumlah')
-        .eq('org_id', orgId)
-        .gte('tanggal', monthStart),
-    ]);
+  const [incomingResult, stockResult, orderResult] = await Promise.all([
+    supabase
+      .from('v_bsi_incoming_deposits')
+      .select(
+        'id, status, estimasi_jenis, estimasi_berat_kg, created_at, warga_nama, bsu_nama, total',
+      )
+      .eq('bsi_id', orgId)
+      .order('created_at', { ascending: false })
+      .limit(500),
+    supabase
+      .from('v_bsi_stock_summary')
+      .select('berat_tersedia_kg')
+      .eq('bsi_id', orgId),
+    supabase
+      .from('orders')
+      .select('id, status')
+      .eq('bsi_id', orgId)
+      .in('status', ACTIVE_ORDER_STATUSES),
+  ]);
 
   if (incomingResult.error) throw incomingResult.error;
   if (stockResult.error) throw stockResult.error;
   if (orderResult.error) throw orderResult.error;
-  if (ledgerResult.error) throw ledgerResult.error;
 
   const incoming = (incomingResult.data ?? []) as IncomingRow[];
   const stockRows = (stockResult.data ?? []) as Array<{
     berat_tersedia_kg: number | string;
   }>;
-  const ledger = (ledgerResult.data ?? []) as unknown as LedgerRow[];
   const pending = incoming.filter((row) => row.status === 'dikirim_ke_bsi');
+  const incomingThisMonth = incoming.filter((row) =>
+    isSince(row.created_at, monthStart),
+  );
 
   return {
     stats: [
@@ -368,11 +343,11 @@ async function loadBsiSnapshot(orgId: string): Promise<DashboardSnapshot> {
         hint: 'Seluruh lot aktif',
       },
       {
-        key: 'kas_masuk',
-        label: 'Kas masuk bulan ini',
-        value: ledgerTotal(ledger, 'masuk'),
-        format: 'currency',
-        hint: 'Penjualan stok & lainnya',
+        key: 'masuk',
+        label: 'Data masuk bulan ini',
+        value: incomingThisMonth.length,
+        format: 'number',
+        hint: 'Setoran dari BSU',
       },
       {
         key: 'pesanan',
@@ -406,8 +381,7 @@ async function loadBsiSnapshot(orgId: string): Promise<DashboardSnapshot> {
 }
 
 async function loadIndustriSnapshot(orgId: string): Promise<DashboardSnapshot> {
-  const monthStart = monthStartIso();
-  const [orderResult, stockResult, ledgerResult] = await Promise.all([
+  const [orderResult, stockResult] = await Promise.all([
     supabase
       .from('orders')
       .select('id, nomor, status, total, created_at')
@@ -415,25 +389,19 @@ async function loadIndustriSnapshot(orgId: string): Promise<DashboardSnapshot> {
       .order('created_at', { ascending: false })
       .limit(500),
     supabase.from('v_bsi_stock_summary').select('berat_tersedia_kg'),
-    supabase
-      .from('ledger_entries')
-      .select('arah, jumlah')
-      .eq('org_id', orgId)
-      .gte('tanggal', monthStart),
   ]);
 
   if (orderResult.error) throw orderResult.error;
   if (stockResult.error) throw stockResult.error;
-  if (ledgerResult.error) throw ledgerResult.error;
 
   const orders = (orderResult.data ?? []) as OrderRow[];
   const stockRows = (stockResult.data ?? []) as Array<{
     berat_tersedia_kg: number | string;
   }>;
-  const ledger = (ledgerResult.data ?? []) as unknown as LedgerRow[];
   const active = orders.filter((row) =>
     ACTIVE_ORDER_STATUSES.includes(row.status),
   );
+  const completed = orders.filter((row) => row.status === 'selesai');
   const validOrders = orders.filter((row) => row.status !== 'dibatalkan');
 
   return {
@@ -461,11 +429,11 @@ async function loadIndustriSnapshot(orgId: string): Promise<DashboardSnapshot> {
         hint: 'Siap dibeli',
       },
       {
-        key: 'kas_keluar',
-        label: 'Kas keluar bulan ini',
-        value: ledgerTotal(ledger, 'keluar'),
-        format: 'currency',
-        hint: 'Pembelian & operasional',
+        key: 'selesai',
+        label: 'Pesanan selesai',
+        value: completed.length,
+        format: 'number',
+        hint: 'Stok sudah diterima',
       },
     ],
     chart: {

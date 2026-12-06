@@ -25,7 +25,7 @@ import type { AppRole, ChartRange } from '@/types/database';
 const ROLE_SUBTITLES: Record<AppRole, string> = {
   warga:
     'Pantau setoran, pendapatan, jualan, dan dampak daur ulangmu dalam satu tampilan.',
-  bsu: 'Kelola antrean setoran, penimbangan, dan kas BSU dari satu tempat.',
+  bsu: 'Kelola antrean setoran, penimbangan, dan jadwal jemput dari satu tempat.',
   bsi: 'Pantau data masuk, stok gabungan, dan pesanan industri.',
   industri: 'Cek stok BSI, pembelian, dan perkembangan pesananmu.',
 };

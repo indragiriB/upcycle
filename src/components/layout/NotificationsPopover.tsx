@@ -82,7 +82,7 @@ export function NotificationsPopover({ userId }: { userId: string }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(92vw,380px)] overflow-hidden rounded-[22px] border border-black/[0.06] bg-white shadow-float">
+        <div className="absolute -right-12 top-[calc(100%+10px)] z-50 w-[min(92vw,380px)] overflow-hidden rounded-[22px] border border-black/[0.06] bg-white shadow-float sm:right-0">
           <div className="flex items-center justify-between gap-3 border-b border-black/[0.05] px-4 py-3.5">
             <div>
               <p className="text-sm font-bold text-ink">Notifikasi</p>

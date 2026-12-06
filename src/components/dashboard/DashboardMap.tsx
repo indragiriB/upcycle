@@ -389,7 +389,7 @@ export function DashboardMap({
       <div
         id="peta-mitra"
         ref={panelRef}
-      className="map-panel relative h-[360px] overflow-hidden rounded-[28px] border border-black/[0.04] bg-[#171b18] shadow-card scroll-mt-24 md:h-[440px]"
+      className="map-panel relative isolate h-[360px] overflow-hidden rounded-[28px] border border-black/[0.04] bg-[#171b18] shadow-card scroll-mt-24 md:h-[440px]"
     >
       {loading && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#171b18]">
@@ -507,7 +507,7 @@ export function DashboardMap({
                     onFocus={() => setSearchOpen(true)}
                     placeholder="Cari BSU, BSI, atau kota…"
                     aria-label="Cari mitra di peta"
-                    className="h-full min-w-0 flex-1 bg-transparent text-xs font-medium text-ink outline-none placeholder:text-muted/80 [&::-webkit-search-cancel-button]:hidden"
+                    className="h-full min-w-0 flex-1 bg-transparent text-base font-medium text-ink outline-none placeholder:text-muted/80 sm:text-xs [&::-webkit-search-cancel-button]:hidden"
                   />
                   {query && (
                     <button
